@@ -1,5 +1,7 @@
 # Digital Peculium V2
 
+For the staged V2.3 transaction protocol and its separate verification, see [Digital Peculium V2.3](PROTOCOL_V23.md). This page describes the previously published V2 demonstrator.
+
 This Solidity research prototype compares purchase confirmation, a cumulative commitment cap, and beneficiary-specific backing. It models immediate and deferred payments from a single principal's funded account. The six modes use one contract and the same authentication, acceptance and settlement rules. The conventional protected account in M4 intentionally has the same operational rules as Digital Peculium in M2.
 
 Run the experiments in Foundry's local EVM or a Remix VM with synthetic accounts and valueless wei. The source is self-contained and uses native ETH as a fixed settlement unit. The parent repository's V1 demonstrator and this package compile independently.
