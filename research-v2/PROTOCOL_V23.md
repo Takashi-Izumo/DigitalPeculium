@@ -29,3 +29,28 @@ Twenty-one Phase A–C tests passed under the normal compiler and EVM configurat
 ```sh
 forge test --match-contract 'Phase(A|B|C)' -vvv
 ```
+
+## Reproduction
+
+Use Foundry 1.5.1 (commit `b0a9dd9ceda36f63e2326ce530c10e6916f4b8a2`), including Forge, Anvil and Cast, and native Solidity `0.8.24+commit.e11b9ed9`. Run these commands in `research-v2/`. If Forge cannot obtain solc, set `FOUNDRY_SOLC` to the absolute path of that compiler.
+
+```sh
+forge build
+forge build --sizes --skip test
+forge test -vvv
+forge test --match-contract 'PhaseD(ApprovalMatrix|MatrixValidator)' -vvvv
+forge test --match-contract PhaseDProtocolInvariantTest --fuzz-seed 0x42 -vvv
+python3 script/deploy_v23_local.py
+```
+
+The local deployment script starts its own loopback-only Shanghai Anvil process, publishes five factories and the protocol, and checks contract code sizes, custody and an 8 wei transfer. It reports transaction gas and closes the process. All state in that run belongs to synthetic VM accounts. Native ETH is a fixed-unit research asset.
+
+| Document | Contents |
+|---|---|
+| [DESIGN_V23.md](DESIGN_V23.md) | State, authority, accounting, comparison assumptions and limitations |
+| [API_V23.md](API_V23.md) | ABI, operations, caller roles and events |
+| [REMIX_V23.md](REMIX_V23.md) | Manual setup and two reproducible transactions |
+| [EXPECTED_RESULTS_V23.md](EXPECTED_RESULTS_V23.md) | Predictions and boundary conditions |
+| [RESULTS_V23.md](RESULTS_V23.md) | Measured outcomes, coverage and commands |
+| [results/v23-coverage.json](results/v23-coverage.json) | Test-to-case and 28-item traceability |
+| [results/v23-local-deployment.json](results/v23-local-deployment.json) | Local deploy sizes, gas and receipt evidence |

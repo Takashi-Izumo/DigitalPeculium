@@ -13,28 +13,123 @@ error TransferFailed();
 error Reentrancy();
 
 library DP23 {
-    enum Mode { M0, M1a, M1b, M2, M3, M4 }
-    enum Direction { Buy, Sell }
-    enum ApprovalPolicy { None, Conditional, Required }
-    enum TimeoutPolicy { RejectOrExpire, AutoAuthorize, ReferToReviewer }
-    enum PriceType { Fixed, CappedEstimate }
-    enum PaymentOrder { PayFirst, PerformFirst, AtomicExchange, Milestone }
-    enum OrderStatus {
-        None, Proposed, Accepted, PendingApproval, PreActivationReview, Active, InProgress,
-        AwaitingSettlement, Disputed, Closed, Expired, Rejected
+    enum Mode {
+        M0,
+        M1a,
+        M1b,
+        M2,
+        M3,
+        M4
     }
-    enum AuthorizationKind { Immediate, Explicit, OptOut }
-    enum PriceState { Open, Closed }
-    enum PerformanceState { NotPermitted, Permitted, InProgress, Completed, Terminated }
-    enum SecurityState { NotApplicable, Open, Closed }
-    enum InvoiceState { Open, Approved, Review, Disputed, Allocated, Cancelled }
-    enum HoldScope { NewBusiness, Order, Invoice, CreditLot, FreeDP, FundingVault }
-    enum CreditKind { BuyPrice, SellerRevenue, BuyerRefund, SellerSecurityAward }
-    enum RevenueRoute { ReinvestDP, PrincipalCredit }
-    enum VerificationType { NamedVerifier, MutualConfirmation, AtomicTestDelivery }
-    enum FundingMode { Manual, Periodic, BalanceTriggered }
-    enum Cap { Buy, SellPrice, SellSecurity, Lifetime, GrossEpoch, ExternalTotal, ExternalEpoch,
-        IntoPoolTotal, IntoPoolEpoch, Balance, RevenueTotal, RevenueEpoch }
+    enum Direction {
+        Buy,
+        Sell
+    }
+    enum ApprovalPolicy {
+        None,
+        Conditional,
+        Required
+    }
+    enum TimeoutPolicy {
+        RejectOrExpire,
+        AutoAuthorize,
+        ReferToReviewer
+    }
+    enum PriceType {
+        Fixed,
+        CappedEstimate
+    }
+    enum PaymentOrder {
+        PayFirst,
+        PerformFirst,
+        AtomicExchange,
+        Milestone
+    }
+    enum OrderStatus {
+        None,
+        Proposed,
+        Accepted,
+        PendingApproval,
+        PreActivationReview,
+        Active,
+        InProgress,
+        AwaitingSettlement,
+        Disputed,
+        Closed,
+        Expired,
+        Rejected
+    }
+    enum AuthorizationKind {
+        Immediate,
+        Explicit,
+        OptOut
+    }
+    enum PriceState {
+        Open,
+        Closed
+    }
+    enum PerformanceState {
+        NotPermitted,
+        Permitted,
+        InProgress,
+        Completed,
+        Terminated
+    }
+    enum SecurityState {
+        NotApplicable,
+        Open,
+        Closed
+    }
+    enum InvoiceState {
+        Open,
+        Approved,
+        Review,
+        Disputed,
+        Allocated,
+        Cancelled
+    }
+    enum HoldScope {
+        NewBusiness,
+        Order,
+        Invoice,
+        CreditLot,
+        FreeDP,
+        FundingVault
+    }
+    enum CreditKind {
+        BuyPrice,
+        SellerRevenue,
+        BuyerRefund,
+        SellerSecurityAward
+    }
+    enum RevenueRoute {
+        ReinvestDP,
+        PrincipalCredit
+    }
+    enum VerificationType {
+        NamedVerifier,
+        MutualConfirmation,
+        AtomicTestDelivery
+    }
+    enum FundingMode {
+        Manual,
+        Periodic,
+        BalanceTriggered
+    }
+    enum Cap {
+        Buy,
+        SellPrice,
+        SellSecurity,
+        Lifetime,
+        GrossEpoch,
+        ExternalTotal,
+        ExternalEpoch,
+        IntoPoolTotal,
+        IntoPoolEpoch,
+        Balance,
+        RevenueTotal,
+        RevenueEpoch
+    }
 
     struct Rule {
         ApprovalPolicy mode;
@@ -189,19 +284,29 @@ library DP23 {
 
     function validRule(Rule calldata rule) internal pure {
         bool autoAuthorize = rule.timeout == TimeoutPolicy.AutoAuthorize;
-        if (rule.maxWait == 0 || rule.explicitTimeout == TimeoutPolicy.AutoAuthorize
-            || autoAuthorize != rule.optOutEnabled
-            || (autoAuthorize && (rule.mode == ApprovalPolicy.Required || rule.objectionWindow == 0
-                || rule.objectionWindow >= rule.maxWait))) revert InvalidInput();
+        if (
+            rule.maxWait == 0 || rule.explicitTimeout == TimeoutPolicy.AutoAuthorize
+                || autoAuthorize != rule.optOutEnabled
+                || (autoAuthorize
+                    && (rule.mode == ApprovalPolicy.Required
+                        || rule.objectionWindow == 0
+                        || rule.objectionWindow > rule.maxWait))
+        ) revert InvalidInput();
     }
 
     function kind(Rule memory rule, uint256 amount, bool conflict, bytes32 purpose, bool variance)
-        internal pure returns (AuthorizationKind)
+        internal
+        pure
+        returns (AuthorizationKind)
     {
-        if (rule.mode == ApprovalPolicy.Required || (rule.mode == ApprovalPolicy.Conditional
-            && (amount > rule.threshold || (conflict && rule.triggerConflict)
-            || (rule.triggerPurpose != bytes32(0) && rule.triggerPurpose == purpose)
-            || (variance && rule.triggerVariance)))) return AuthorizationKind.Explicit;
+        if (
+            rule.mode == ApprovalPolicy.Required
+                || (rule.mode == ApprovalPolicy.Conditional
+                    && (amount > rule.threshold
+                        || (conflict && rule.triggerConflict)
+                        || (rule.triggerPurpose != bytes32(0) && rule.triggerPurpose == purpose)
+                        || (variance && rule.triggerVariance)))
+        ) return AuthorizationKind.Explicit;
         return rule.optOutEnabled ? AuthorizationKind.OptOut : AuthorizationKind.Immediate;
     }
 }
@@ -210,17 +315,30 @@ library DP23 {
 contract DPProtocolV23 {
     using DP23 for uint256;
 
-    event TermsProposed(bytes32 indexed orderId, uint256 indexed revision, bytes32 digest, uint256 version, bytes32 operationId);
+    event TermsProposed(
+        bytes32 indexed orderId, uint256 indexed revision, bytes32 digest, uint256 version, bytes32 operationId
+    );
     event TermsAccepted(bytes32 indexed orderId, bytes32 digest, address indexed counterparty, bytes32 operationId);
     event BuyerEscrowDeposited(bytes32 indexed id, uint256 indexed revision, uint256 amount, bytes32 operationId);
-    event SecurityChanged(bytes32 indexed id, uint256 remaining, uint256 awarded, uint256 released, bytes32 operationId);
-    event Reserved(bytes32 indexed orderId, bytes32 indexed operationId, uint256 exposure, uint256 cash,
-        uint64 explicitDeadline, uint64 objectionDeadline, uint64 latestActivationAt);
+    event SecurityChanged(
+        bytes32 indexed id, uint256 remaining, uint256 awarded, uint256 released, bytes32 operationId
+    );
+    event Reserved(
+        bytes32 indexed orderId,
+        bytes32 indexed operationId,
+        uint256 exposure,
+        uint256 cash,
+        uint64 explicitDeadline,
+        uint64 objectionDeadline,
+        uint64 latestActivationAt
+    );
     event ActivationApproved(bytes32 indexed orderId, bytes32 digest, address indexed approver, bytes32 operationId);
     event Activated(bytes32 indexed orderId, bytes32 indexed operationId, DP23.AuthorizationKind authorization);
     event Expired(bytes32 indexed orderId, bytes32 indexed operationId, DP23.OrderStatus status);
     event NoticeAttested(bytes32 indexed orderId, bytes32 digest, uint64 at, bytes32 evidence, bytes32 operationId);
-    event PreActivationClaimRecorded(bytes32 indexed orderId, address indexed actor, bytes32 evidence, bytes32 operationId);
+    event PreActivationClaimRecorded(
+        bytes32 indexed orderId, address indexed actor, bytes32 evidence, bytes32 operationId
+    );
     DP23.Mode public immutable mode;
     bool public immutable protectedBacking;
     bytes32 public immutable principalId;
@@ -240,27 +358,39 @@ contract DPProtocolV23 {
     mapping(bytes32 => bool) public operationUsed;
     bool public entered;
 
-    constructor(DP23.Mode mode_, bytes32 principalId_, address[3] memory authorities,
-        uint64 delay, uint64 origin, uint64 duration, DPVaultFactoryV23 vaultFactory,
-        DPSettlementFactoryV23 settlementFactory, DPPerformanceFactoryV23 performanceFactory, DPAmendmentFactoryV23 amendmentFactory,
-        DPGovernanceFactoryV23 governanceFactory)
-    {
+    constructor(
+        DP23.Mode mode_,
+        bytes32 principalId_,
+        address[3] memory authorities,
+        uint64 delay,
+        uint64 origin,
+        uint64 duration,
+        DPVaultFactoryV23 vaultFactory,
+        DPSettlementFactoryV23 settlementFactory,
+        DPPerformanceFactoryV23 performanceFactory,
+        DPAmendmentFactoryV23 amendmentFactory,
+        DPGovernanceFactoryV23 governanceFactory
+    ) {
         if (principalId_ == bytes32(0) || duration == 0 || origin > block.timestamp || delay == 0) revert InvalidInput();
         mode = mode_;
         protectedBacking = uint8(mode_) >= uint8(DP23.Mode.M2);
         principalId = principalId_;
         governance = governanceFactory.deploy(address(this), msg.sender, mode_, authorities, delay);
-        if (address(governance.protocol()) != address(this) || governance.controller() != msg.sender) revert InvalidInput();
+        if (address(governance.protocol()) != address(this) || governance.controller() != msg.sender) {
+            revert InvalidInput();
+        }
         epochOrigin = origin;
         epochDuration = duration;
         vault = vaultFactory.deploy(address(this), protectedBacking);
         settlement = settlementFactory.deploy(this);
         performanceModule = performanceFactory.deploy(this);
         amendments = amendmentFactory.deploy(this);
-        if (address(vault).code.length == 0 || address(vault.protocol()) != address(this)
-            || address(settlement).code.length == 0 || address(settlement.protocol()) != address(this)
-            || address(performanceModule).code.length == 0 || address(performanceModule.protocol()) != address(this)
-            || address(amendments).code.length == 0 || address(amendments.protocol()) != address(this)) revert InvalidInput();
+        if (
+            address(vault).code.length == 0 || address(vault.protocol()) != address(this)
+                || address(settlement).code.length == 0 || address(settlement.protocol()) != address(this)
+                || address(performanceModule).code.length == 0 || address(performanceModule.protocol()) != address(this)
+                || address(amendments).code.length == 0 || address(amendments.protocol()) != address(this)
+        ) revert InvalidInput();
     }
 
     modifier onlyController() {
@@ -276,7 +406,9 @@ contract DPProtocolV23 {
     }
 
     function propose(bytes32 id, DP23.Terms calldata terms, DP23.StageTerms[] calldata plan, bytes32 op)
-        external atomic returns (bytes32 digest)
+        external
+        atomic
+        returns (bytes32 digest)
     {
         uint256 version;
         uint32 maxOpen;
@@ -293,7 +425,9 @@ contract DPProtocolV23 {
         o.authorizedPrice = terms.price;
         o.status = DP23.OrderStatus.Proposed;
         o.digest = digest;
-        for (uint256 i; i < plan.length; ++i) stages[id].push(plan[i]);
+        for (uint256 i; i < plan.length; ++i) {
+            stages[id].push(plan[i]);
+        }
         ++openProposals;
         governance.noteOrder(id, terms.counterparty);
         emit TermsProposed(id, 1, digest, version, op);
@@ -315,9 +449,10 @@ contract DPProtocolV23 {
         if (msg.sender != o.terms.counterparty) revert Unauthorized();
         _requireCurrent(o, digest);
         _requireClear(id, true);
-        if (o.terms.direction != DP23.Direction.Sell || o.status != DP23.OrderStatus.Accepted
-            || block.timestamp >= o.terms.dates.acceptBy || msg.value == 0
-            || msg.value > o.terms.price - o.escrow) revert InvalidInput();
+        if (
+            o.terms.direction != DP23.Direction.Sell || o.status != DP23.OrderStatus.Accepted
+                || block.timestamp >= o.terms.dates.acceptBy || msg.value == 0 || msg.value > o.terms.price - o.escrow
+        ) revert InvalidInput();
         _use(op);
         o.escrow += msg.value;
         vault.receiveEscrow{value: msg.value}();
@@ -334,8 +469,10 @@ contract DPProtocolV23 {
     function approveAndActivate(bytes32 id, bytes32 digest, bytes32 op) external atomic onlyController {
         DP23.Order storage o = orders[id];
         _requireCurrent(o, digest);
-        if (o.status != DP23.OrderStatus.PendingApproval || block.timestamp >= o.explicitDeadline
-            || block.timestamp >= o.latestActivationAt) revert Deadline();
+        if (
+            o.status != DP23.OrderStatus.PendingApproval || block.timestamp >= o.explicitDeadline
+                || block.timestamp >= o.latestActivationAt
+        ) revert Deadline();
         _requireClear(id, true);
         _use(op);
         o.activationApprover = msg.sender;
@@ -349,9 +486,11 @@ contract DPProtocolV23 {
         if (msg.sender != governance.rolesAt(o.policyVersion).verifier) revert Unauthorized();
         _requireCurrent(o, digest);
         DP23.Rule memory r = governance.ruleAt(o.policyVersion, uint8(o.terms.direction));
-        if (o.status != DP23.OrderStatus.PendingApproval || o.authorization != DP23.AuthorizationKind.OptOut
-            || evidence == bytes32(0) || o.noticeAt != 0 || block.timestamp >= o.objectionDeadline
-            || block.timestamp + r.objectionWindow > o.objectionDeadline) revert Deadline();
+        if (
+            o.status != DP23.OrderStatus.PendingApproval || o.authorization != DP23.AuthorizationKind.OptOut
+                || evidence == bytes32(0) || o.noticeAt != 0 || block.timestamp >= o.objectionDeadline
+                || block.timestamp + r.objectionWindow > o.objectionDeadline
+        ) revert Deadline();
         _use(op);
         o.noticeAt = block.timestamp.time();
         emit NoticeAttested(id, digest, o.noticeAt, evidence, op);
@@ -383,8 +522,12 @@ contract DPProtocolV23 {
     function withdrawPendingAcceptance(bytes32 id, bytes32 digest, bytes32 op) external atomic {
         DP23.Order storage o = orders[id];
         if (msg.sender != o.terms.counterparty) revert Unauthorized();
-        if (o.digest != digest || (o.status != DP23.OrderStatus.Accepted
-            && o.status != DP23.OrderStatus.PendingApproval && o.status != DP23.OrderStatus.PreActivationReview)) {
+        if (
+            o.digest != digest
+                || (o.status != DP23.OrderStatus.Accepted
+                    && o.status != DP23.OrderStatus.PendingApproval
+                    && o.status != DP23.OrderStatus.PreActivationReview)
+        ) {
             revert InvalidState();
         }
         _use(op);
@@ -411,30 +554,52 @@ contract DPProtocolV23 {
         vault.checkpoint(op);
     }
 
-
-
-
     function paymentDelivered(bytes32 id) external view returns (bool) {
         DP23.Order storage o = orders[id];
         uint256 required = o.authorizedPrice - o.priceReleased;
         return o.everActive && required != 0 && vault.receivedPrice(id) >= required;
     }
 
-    function epoch() public view returns (uint256) { return (block.timestamp - epochOrigin) / epochDuration; }
-    function getOrder(bytes32 id) external view returns (DP23.Order memory) { return orders[id]; }
-    function stageCount(bytes32 id) external view returns (uint256) { return stages[id].length; }
-    function getStage(bytes32 id, uint8 index) external view returns (DP23.StageTerms memory) { return stages[id][index]; }
+    function epoch() public view returns (uint256) {
+        return (block.timestamp - epochOrigin) / epochDuration;
+    }
 
-    function controller() public view returns (address) { return governance.controller(); }
-    function mandateVersion() external view returns (uint256) { return governance.mandateVersion(); }
+    function getOrder(bytes32 id) external view returns (DP23.Order memory) {
+        return orders[id];
+    }
+
+    function stageCount(bytes32 id) external view returns (uint256) {
+        return stages[id].length;
+    }
+
+    function getStage(bytes32 id, uint8 index) external view returns (DP23.StageTerms memory) {
+        return stages[id][index];
+    }
+
+    function controller() public view returns (address) {
+        return governance.controller();
+    }
+
+    function mandateVersion() external view returns (uint256) {
+        return governance.mandateVersion();
+    }
+
     function isHeld(DP23.HoldScope scope, bytes32 target) public view returns (bool) {
         return governance.isHeld(scope, target);
     }
+
     function remainingLimit(DP23.Cap key, uint256 used) external view returns (uint256) {
         return governance.remainingLimit(key, used);
     }
-    function externalMutationBlocked() external view returns (bool) { return entered || vault.entered(); }
-    function orderExists(bytes32 id) external view returns (bool) { return orders[id].status != DP23.OrderStatus.None; }
+
+    function externalMutationBlocked() external view returns (bool) {
+        return entered || vault.entered();
+    }
+
+    function orderExists(bytes32 id) external view returns (bool) {
+        return orders[id].status != DP23.OrderStatus.None;
+    }
+
     function fundingGrant() external view returns (bool, uint256) {
         return (governance.validVersion(governance.mandateVersion()), governance.fundingEpoch());
     }
@@ -445,7 +610,7 @@ contract DPProtocolV23 {
         if (o.status != DP23.OrderStatus.Accepted) revert InvalidState();
         _requireClear(id, true);
         DP23.ActivationTiming memory timing = governance.activationTiming(id);
-        (, , uint32 maxPending, uint256 maxExposure) = governance.pendingLimits(o.policyVersion);
+        (,, uint32 maxPending, uint256 maxExposure) = governance.pendingLimits(o.policyVersion);
         DP23.AuthorizationKind kind = timing.kind;
         o.authorization = kind;
         o.preparedAt = block.timestamp.time();
@@ -464,8 +629,9 @@ contract DPProtocolV23 {
         if (kind == DP23.AuthorizationKind.Immediate) {
             _activate(id, o, op, kind);
         } else {
-            if (pendingOrders >= maxPending || exposure > maxExposure
-                || pendingExposure > maxExposure - exposure) revert Capacity();
+            if (pendingOrders >= maxPending || exposure > maxExposure || pendingExposure > maxExposure - exposure) {
+                revert Capacity();
+            }
             ++pendingOrders;
             pendingExposure += exposure;
             o.status = DP23.OrderStatus.PendingApproval;
@@ -525,8 +691,6 @@ contract DPProtocolV23 {
         emit Expired(id, op, o.status);
     }
 
-
-
     function _exposure(DP23.Order storage o) private view returns (uint256) {
         return o.terms.direction == DP23.Direction.Buy ? o.terms.price : o.terms.security;
     }
@@ -548,14 +712,16 @@ contract DPProtocolV23 {
     }
 
     function useOperation(bytes32 id) external {
-        if (msg.sender != address(vault) && msg.sender != address(governance)
-            && msg.sender != address(settlement) && msg.sender != address(performanceModule)
-            && msg.sender != address(amendments)) revert Unauthorized();
+        if (
+            msg.sender != address(vault) && msg.sender != address(governance) && msg.sender != address(settlement)
+                && msg.sender != address(performanceModule) && msg.sender != address(amendments)
+        ) revert Unauthorized();
         _use(id);
     }
 
     function allocateInvoice(bytes32 id, bytes32 invoice, uint256 revision, uint256 amount, bytes32 op)
-        external atomic
+        external
+        atomic
     {
         if (msg.sender != address(settlement)) revert Unauthorized();
         DP23.Order storage o = orders[id];
@@ -571,8 +737,9 @@ contract DPProtocolV23 {
     function releasePrice(bytes32 id, bytes32 invoice, uint256 amount, bool close, bytes32 op) external atomic {
         if (msg.sender != (close ? address(performanceModule) : address(settlement))) revert Unauthorized();
         DP23.Order storage o = orders[id];
-        if (!o.everActive || o.priceState != DP23.PriceState.Open || amount > o.K
-            || (close && amount != o.K)) revert InvalidState();
+        if (!o.everActive || o.priceState != DP23.PriceState.Open || amount > o.K || (close && amount != o.K)) {
+            revert InvalidState();
+        }
         _requireClear(id, false);
         if (invoice != bytes32(0) && isHeld(DP23.HoldScope.Invoice, invoice)) revert Held();
         if (amount != 0) _releaseActivePrice(id, o, amount);
@@ -585,9 +752,11 @@ contract DPProtocolV23 {
         if (msg.sender != address(performanceModule)) revert Unauthorized();
         DP23.Order storage o = orders[id];
         _requireClear(id, false);
-        if (!o.everActive || o.status == DP23.OrderStatus.Closed || o.priceState != DP23.PriceState.Closed
-            || o.K != 0 || o.escrow != 0 || o.securityState == DP23.SecurityState.Open
-            || amendments.pendingDigest(id) != bytes32(0)) revert InvalidState();
+        if (
+            !o.everActive || o.status == DP23.OrderStatus.Closed || o.priceState != DP23.PriceState.Closed || o.K != 0
+                || o.escrow != 0 || o.securityState == DP23.SecurityState.Open
+                || amendments.pendingDigest(id) != bytes32(0)
+        ) revert InvalidState();
         o.status = DP23.OrderStatus.Closed;
     }
 
@@ -605,7 +774,8 @@ contract DPProtocolV23 {
     }
 
     function applyPriceRevision(bytes32 id, bytes32 newDigest, uint256 newPrice, uint256 addedEscrow, bytes32 op)
-        external atomic
+        external
+        atomic
     {
         if (msg.sender != address(amendments)) revert Unauthorized();
         DP23.Order storage o = orders[id];
@@ -643,8 +813,9 @@ contract DPProtocolV23 {
     function _releaseActivePrice(bytes32 id, DP23.Order storage o, uint256 amount) private {
         o.K -= amount;
         o.priceReleased += amount;
-        if (o.terms.direction == DP23.Direction.Buy) vault.releaseBuy(amount);
-        else {
+        if (o.terms.direction == DP23.Direction.Buy) {
+            vault.releaseBuy(amount);
+        } else {
             o.escrow -= amount;
             vault.refundEscrow(id, o.revision, o.terms.counterparty, amount);
         }
@@ -681,9 +852,6 @@ contract DPProtocolV23 {
         if (operationUsed[id]) revert Replayed();
         operationUsed[id] = true;
     }
-
-
-
 }
 
 interface IDPProtocolV23 {
@@ -704,11 +872,27 @@ contract DPVaultV23 {
 
     event Funded(bytes32 indexed operationId, uint256 amount, bool vault);
     event Withdrawn(bytes32 indexed operationId, address indexed to, uint256 amount, bool vault);
-    event CreditIssued(uint256 indexed lotId, bytes32 indexed orderId, bytes32 indexed invoiceId,
-        uint256 revision, address beneficiary, DP23.CreditKind kind, uint256 amount);
+    event CreditIssued(
+        uint256 indexed lotId,
+        bytes32 indexed orderId,
+        bytes32 indexed invoiceId,
+        uint256 revision,
+        address beneficiary,
+        DP23.CreditKind kind,
+        uint256 amount
+    );
     event Claimed(uint256 indexed lotId, address indexed to, uint256 amount, bytes32 operationId);
-    event StateCheckpoint(bytes32 indexed operationId, uint256 B, uint256 Rp, uint256 Rc, uint256 V,
-        uint256 E, uint256 P, uint256 Cp, uint256 Cc);
+    event StateCheckpoint(
+        bytes32 indexed operationId,
+        uint256 B,
+        uint256 Rp,
+        uint256 Rc,
+        uint256 V,
+        uint256 E,
+        uint256 P,
+        uint256 Cp,
+        uint256 Cc
+    );
 
     event FundingPlanChanged(uint256 indexed version, DP23.FundingMode indexed mode, bytes32 operationId);
     event FundingExecuted(uint256 indexed epoch, uint256 amount, bytes32 operationId);
@@ -796,8 +980,10 @@ contract DPVaultV23 {
     }
 
     function configureFundingPlan(Plan calldata plan, bytes32 op) external atomic onlyController {
-        if (plan.interval == 0 || plan.start < protocol.epochOrigin() || plan.start >= plan.end
-            || plan.end <= block.timestamp || (plan.mode != DP23.FundingMode.Manual && plan.perEpoch == 0)) {
+        if (
+            plan.interval == 0 || plan.start < protocol.epochOrigin() || plan.start >= plan.end
+                || plan.end <= block.timestamp || (plan.mode != DP23.FundingMode.Manual && plan.perEpoch == 0)
+        ) {
             revert InvalidInput();
         }
         protocol.useOperation(op);
@@ -814,12 +1000,16 @@ contract DPVaultV23 {
         emit FundingPaused(stop, op);
     }
 
-    function getFundingPlan() external view returns (Plan memory) { return fundingPlan; }
+    function getFundingPlan() external view returns (Plan memory) {
+        return fundingPlan;
+    }
 
     function executeFunding(bytes32 op) external atomic returns (uint256 amount) {
         (bool active, uint256 scopedEpoch) = protocol.fundingGrant();
         if (!active || fundingPaused || scopedEpoch != planFundingEpoch) revert InvalidState();
-        if (protocol.isHeld(DP23.HoldScope.FundingVault, 0) || protocol.isHeld(DP23.HoldScope.NewBusiness, 0)) revert Held();
+        if (protocol.isHeld(DP23.HoldScope.FundingVault, 0) || protocol.isHeld(DP23.HoldScope.NewBusiness, 0)) {
+            revert Held();
+        }
         Plan storage plan = fundingPlan;
         if (plan.mode == DP23.FundingMode.Manual || block.timestamp < plan.start || block.timestamp >= plan.end) {
             revert Deadline();
@@ -911,8 +1101,13 @@ contract DPVaultV23 {
         return (ledger, free(), address(this).balance - accounted);
     }
 
-    function free() public view returns (uint256) { return ledger.B - ledger.Rp - ledger.Rc; }
-    function getCreditLot(uint256 id) external view returns (DP23.CreditLot memory) { return lots[id]; }
+    function free() public view returns (uint256) {
+        return ledger.B - ledger.Rp - ledger.Rc;
+    }
+
+    function getCreditLot(uint256 id) external view returns (DP23.CreditLot memory) {
+        return lots[id];
+    }
 
     function reserve(bool buy, uint256 price, uint256 exposure) external onlyProtocol {
         _requireLimit(buy ? DP23.Cap.Buy : DP23.Cap.SellPrice, 0, price);
@@ -943,7 +1138,8 @@ contract DPVaultV23 {
     }
 
     function resolveSellerSecurity(bytes32 id, uint256 revision, address buyer, uint256 award, uint256 released)
-        external onlyProtocol
+        external
+        onlyProtocol
     {
         ledger.Rc -= award + released;
         ledger.B -= award;
@@ -993,7 +1189,8 @@ contract DPVaultV23 {
     }
 
     function allocateBuy(bytes32 id, bytes32 invoice, uint256 revision, address seller, uint256 amount)
-        external onlyProtocol
+        external
+        onlyProtocol
     {
         if (!protectedBacking && amount > free()) revert Capacity();
         if (!protectedBacking && protocol.isHeld(DP23.HoldScope.FreeDP, 0)) revert Held();
@@ -1005,9 +1202,13 @@ contract DPVaultV23 {
         _credit(id, invoice, revision, seller, DP23.CreditKind.BuyPrice, amount);
     }
 
-    function allocateSellerRevenue(bytes32 id, bytes32 invoice, uint256 revision, DP23.RevenueRoute route, uint256 amount)
-        external onlyProtocol
-    {
+    function allocateSellerRevenue(
+        bytes32 id,
+        bytes32 invoice,
+        uint256 revision,
+        DP23.RevenueRoute route,
+        uint256 amount
+    ) external onlyProtocol {
         ledger.E -= amount;
         uint256 reinvested;
         if (route == DP23.RevenueRoute.ReinvestDP) {
@@ -1023,16 +1224,23 @@ contract DPVaultV23 {
         _credit(id, invoice, revision, address(0), DP23.CreditKind.SellerRevenue, amount - reinvested);
     }
 
-    function checkpoint(bytes32 op) external onlyProtocol { _checkpoint(op); }
+    function checkpoint(bytes32 op) external onlyProtocol {
+        _checkpoint(op);
+    }
 
-    function _credit(bytes32 id, bytes32 invoice, uint256 revision, address beneficiary,
-        DP23.CreditKind kind, uint256 amount) private
-    {
+    function _credit(
+        bytes32 id,
+        bytes32 invoice,
+        uint256 revision,
+        address beneficiary,
+        DP23.CreditKind kind,
+        uint256 amount
+    ) private {
         if (amount == 0) return;
         ledger.P += amount;
         uint256 lotId = ++lotCount;
-        lots[lotId] = DP23.CreditLot(id, invoice, revision, beneficiary, kind,
-            kind == DP23.CreditKind.SellerRevenue, amount, 0);
+        lots[lotId] =
+            DP23.CreditLot(id, invoice, revision, beneficiary, kind, kind == DP23.CreditKind.SellerRevenue, amount, 0);
         emit CreditIssued(lotId, id, invoice, revision, beneficiary, kind, amount);
     }
 
@@ -1081,13 +1289,23 @@ contract DPGovernanceV23 {
     event PermissionChanged(uint256 indexed version, bytes32 indexed key, bool allowed);
     event NewBusinessPaused(uint256 indexed version, bool paused);
 
-    event LegalHoldChanged(bytes32 indexed holdId, DP23.HoldScope indexed scope,
-        bytes32 indexed target, bool active, bytes32 reason, bytes32 operationId);
+    event LegalHoldChanged(
+        bytes32 indexed holdId,
+        DP23.HoldScope indexed scope,
+        bytes32 indexed target,
+        bool active,
+        bytes32 reason,
+        bytes32 operationId
+    );
 
-    event RecoveryProposed(bytes32 indexed digest, address indexed candidate, uint256 nonce, uint64 readyAt, bytes32 operationId);
+    event RecoveryProposed(
+        bytes32 indexed digest, address indexed candidate, uint256 nonce, uint64 readyAt, bytes32 operationId
+    );
     event RecoveryAccepted(bytes32 indexed digest, address indexed candidate, bool accepted, bytes32 operationId);
     event RecoveryCancelled(bytes32 indexed digest, bytes32 operationId);
-    event ControllerChanged(address indexed oldController, address indexed controller, bytes32 digest, bytes32 operationId);
+    event ControllerChanged(
+        address indexed oldController, address indexed controller, bytes32 digest, bytes32 operationId
+    );
     event PerformerAssigned(bytes32 indexed id, address indexed performer, bytes32 evidence, bytes32 operationId);
 
     struct Recovery {
@@ -1141,7 +1359,9 @@ contract DPGovernanceV23 {
             if (authorities[i] == address(0) || authorities[i] == controller_ || authorities[i] == protocol_) {
                 revert InvalidInput();
             }
-            for (uint256 j; j < i; ++j) if (authorities[i] == authorities[j]) revert InvalidInput();
+            for (uint256 j; j < i; ++j) {
+                if (authorities[i] == authorities[j]) revert InvalidInput();
+            }
         }
         protocol = IDPGovernedV23(protocol_);
         mode = mode_;
@@ -1165,19 +1385,26 @@ contract DPGovernanceV23 {
     }
 
     function configureMandate(DP23.Policy calldata policy, bytes32 op) external atomic onlyController {
-        if (_reservedRole(policy.agent) || policy.validUntil <= policy.validFrom || policy.validUntil <= block.timestamp
-            || policy.limits.maxPendingWait == 0 || policy.limits.maxProposalWait == 0
-            || policy.limits.maxOpenProposals == 0 || policy.limits.maxPendingOrders == 0
-            || policy.limits.maxPendingDPExposure == 0 || policy.limits.allowedOptions == 0) revert InvalidInput();
+        if (
+            _reservedRole(policy.agent) || policy.validUntil <= policy.validFrom || policy.validUntil <= block.timestamp
+                || policy.limits.maxPendingWait == 0 || policy.limits.maxProposalWait == 0
+                || policy.limits.maxOpenProposals == 0 || policy.limits.maxPendingOrders == 0
+                || policy.limits.maxPendingDPExposure == 0 || policy.limits.allowedOptions == 0
+        ) revert InvalidInput();
         if (mode == DP23.Mode.M1b && !_enabled(policy.limits.enabledCaps, DP23.Cap.Lifetime)) revert InvalidInput();
-        if (_reservedRole(policy.roles.verifier) || _reservedRole(policy.roles.arbiter)
-            || _reservedRole(policy.roles.fallbackReviewer) || policy.roles.fallbackDelay == 0
-            || policy.roles.verifier == policy.agent || policy.roles.arbiter == policy.agent
-            || policy.roles.fallbackReviewer == policy.agent || policy.roles.verifier == policy.roles.arbiter
-            || policy.roles.verifier == policy.roles.fallbackReviewer || policy.roles.arbiter == policy.roles.fallbackReviewer) {
+        if (
+            _reservedRole(policy.roles.verifier) || _reservedRole(policy.roles.arbiter)
+                || _reservedRole(policy.roles.fallbackReviewer) || policy.roles.fallbackDelay == 0
+                || policy.roles.verifier == policy.agent || policy.roles.arbiter == policy.agent
+                || policy.roles.fallbackReviewer == policy.agent || policy.roles.verifier == policy.roles.arbiter
+                || policy.roles.verifier == policy.roles.fallbackReviewer
+                || policy.roles.arbiter == policy.roles.fallbackReviewer
+        ) {
             revert InvalidInput();
         }
-        for (uint256 i; i < 3; ++i) DP23.validRule(policy.rules[i]);
+        for (uint256 i; i < 3; ++i) {
+            DP23.validRule(policy.rules[i]);
+        }
         protocol.useOperation(op);
         DP23.Policy storage previous = _policy(mandateVersion);
         if (previous.agent != policy.agent) ++performerEpoch;
@@ -1222,10 +1449,10 @@ contract DPGovernanceV23 {
         emit NewBusinessPaused(mandateVersion, stop);
     }
 
-
-
-
-    function setLegalHold(bytes32 id, DP23.HoldScope scope, bytes32 target, bytes32 reason, bytes32 op) external atomic {
+    function setLegalHold(bytes32 id, DP23.HoldScope scope, bytes32 target, bytes32 reason, bytes32 op)
+        external
+        atomic
+    {
         if (msg.sender != legalAuthority) revert Unauthorized();
         if (id == bytes32(0) || reason == bytes32(0) || holds[id].setter != address(0)) revert InvalidInput();
         if (scope == DP23.HoldScope.Order) {
@@ -1254,13 +1481,18 @@ contract DPGovernanceV23 {
         emit LegalHoldChanged(id, hold.scope, hold.target, false, reason, op);
     }
 
-    function getHold(bytes32 id) external view returns (Hold memory) { return holds[id]; }
+    function getHold(bytes32 id) external view returns (Hold memory) {
+        return holds[id];
+    }
+
     function isHeld(DP23.HoldScope scope, bytes32 target) external view returns (bool) {
         return activeHolds[scope][target] != 0;
     }
 
     function proposeControllerRecovery(address candidate, bytes32 evidence, bytes32 op)
-        external atomic returns (bytes32 digest)
+        external
+        atomic
+        returns (bytes32 digest)
     {
         if (msg.sender != recoveryAuthority) revert Unauthorized();
         if (_reservedRole(candidate) || participant[candidate] || evidence == 0 || recovery.digest != 0) {
@@ -1268,15 +1500,27 @@ contract DPGovernanceV23 {
         }
         protocol.useOperation(op);
         uint64 readyAt = (block.timestamp + recoveryDelay).time();
-        digest = keccak256(abi.encode(block.chainid, address(protocol), protocol.principalId(),
-            ++recoveryNonce, controller, candidate, readyAt, evidence));
+        digest = keccak256(
+            abi.encode(
+                block.chainid,
+                address(protocol),
+                protocol.principalId(),
+                ++recoveryNonce,
+                controller,
+                candidate,
+                readyAt,
+                evidence
+            )
+        );
         recovery = Recovery(digest, candidate, readyAt, block.chainid, false);
         emit RecoveryProposed(digest, candidate, recoveryNonce, readyAt, op);
     }
 
     function acceptControllerRecovery(bytes32 digest, bool accept, bytes32 op) external atomic {
         if (msg.sender != recovery.candidate) revert Unauthorized();
-        if (digest != recovery.digest || recovery.chainId != block.chainid || recovery.accepted == accept) revert StaleTerms();
+        if (digest != recovery.digest || recovery.chainId != block.chainid || recovery.accepted == accept) {
+            revert StaleTerms();
+        }
         protocol.useOperation(op);
         recovery.accepted = accept;
         emit RecoveryAccepted(digest, msg.sender, accept, op);
@@ -1292,8 +1536,10 @@ contract DPGovernanceV23 {
 
     function executeControllerRecovery(bytes32 digest, bytes32 op) external atomic {
         Recovery memory wanted = recovery;
-        if (digest == 0 || digest != wanted.digest || wanted.chainId != block.chainid
-            || !wanted.accepted || participant[wanted.candidate]) revert StaleTerms();
+        if (
+            digest == 0 || digest != wanted.digest || wanted.chainId != block.chainid || !wanted.accepted
+                || participant[wanted.candidate]
+        ) revert StaleTerms();
         if (block.timestamp < wanted.readyAt) revert Deadline();
         protocol.useOperation(op);
         delete recovery;
@@ -1307,13 +1553,17 @@ contract DPGovernanceV23 {
     }
 
     function assignExistingPerformer(bytes32 id, address actor, bytes32 evidence, bytes32 op)
-        external atomic onlyController
+        external
+        atomic
+        onlyController
     {
         DP23.Order memory o = protocol.getOrder(id);
         DP23.Roles storage assignedRoles = _policy(o.policyVersion).roles;
-        if (!o.everActive || o.status == DP23.OrderStatus.Closed || o.terms.direction != DP23.Direction.Sell
-            || _reservedRole(actor) || actor == o.terms.counterparty || actor == assignedRoles.verifier
-            || actor == assignedRoles.arbiter || actor == assignedRoles.fallbackReviewer || evidence == 0) revert InvalidInput();
+        if (
+            !o.everActive || o.status == DP23.OrderStatus.Closed || o.terms.direction != DP23.Direction.Sell
+                || _reservedRole(actor) || actor == o.terms.counterparty || actor == assignedRoles.verifier
+                || actor == assignedRoles.arbiter || actor == assignedRoles.fallbackReviewer || evidence == 0
+        ) revert InvalidInput();
         if (activeHolds[DP23.HoldScope.Order][id] != 0) revert Held();
         protocol.useOperation(op);
         performer[id] = Assignment(actor, performerEpoch);
@@ -1332,12 +1582,22 @@ contract DPGovernanceV23 {
             && originalPerformerEpoch[id] == performerEpoch && _validGrant(current);
     }
 
-    function getPolicy(uint256 version) external view returns (DP23.Policy memory) { return _policy(version); }
+    function getPolicy(uint256 version) external view returns (DP23.Policy memory) {
+        return _policy(version);
+    }
+
     function ruleAt(uint256 version, uint256 stage) external view returns (DP23.Rule memory) {
         return _policy(version).rules[stage];
     }
-    function rolesAt(uint256 version) external view returns (DP23.Roles memory) { return _policy(version).roles; }
-    function agentAt(uint256 version) external view returns (address) { return _policy(version).agent; }
+
+    function rolesAt(uint256 version) external view returns (DP23.Roles memory) {
+        return _policy(version).roles;
+    }
+
+    function agentAt(uint256 version) external view returns (address) {
+        return _policy(version).agent;
+    }
+
     function validVersion(uint256 version) external view returns (bool) {
         return version == mandateVersion && _validGrant(_policy(version));
     }
@@ -1366,15 +1626,22 @@ contract DPGovernanceV23 {
         result.latest = latest.time();
         uint256 approval = uint256(d.approveBy).min(block.timestamp + rule.maxWait).min(latest);
         if (result.kind == DP23.AuthorizationKind.OptOut) {
-            if (block.timestamp >= d.objectionBy || d.objectionBy >= latest || d.objectionBy > block.timestamp + rule.maxWait) {
+            if (
+                block.timestamp >= d.objectionBy || d.objectionBy >= latest
+                    || d.objectionBy > block.timestamp + rule.maxWait
+            ) {
                 revert Deadline();
             }
             result.objection = d.objectionBy;
             approval = approval.min(d.objectionBy);
         }
-        if (result.kind != DP23.AuthorizationKind.Immediate && (block.timestamp >= approval
-            || (result.kind == DP23.AuthorizationKind.Explicit && _explicitTimeout(rule) == DP23.TimeoutPolicy.ReferToReviewer
-                && d.reviewUntil <= approval))) revert Deadline();
+        if (
+            result.kind != DP23.AuthorizationKind.Immediate
+                && (block.timestamp >= approval
+                    || (result.kind == DP23.AuthorizationKind.Explicit
+                        && _explicitTimeout(rule) == DP23.TimeoutPolicy.ReferToReviewer
+                        && d.reviewUntil <= approval))
+        ) revert Deadline();
         result.approval = approval.time();
     }
 
@@ -1382,11 +1649,16 @@ contract DPGovernanceV23 {
     function timeoutAction(bytes32 id) external view returns (uint8) {
         DP23.Order memory o = protocol.getOrder(id);
         DP23.OrderStatus status = o.status;
-        if (o.everActive || status == DP23.OrderStatus.None || status >= DP23.OrderStatus.Expired) revert InvalidState();
-        bool invalid = o.policyVersion != mandateVersion || o.chainId != block.chainid || !_validGrant(_policy(o.policyVersion));
+        if (o.everActive || status == DP23.OrderStatus.None || status >= DP23.OrderStatus.Expired) {
+            revert InvalidState();
+        }
+        bool invalid =
+            o.policyVersion != mandateVersion || o.chainId != block.chainid || !_validGrant(_policy(o.policyVersion));
         bool held = activeHolds[DP23.HoldScope.Order][id] != 0;
         if (status == DP23.OrderStatus.PreActivationReview) {
-            if (o.reviewWait && !invalid && block.timestamp < o.terms.dates.reviewUntil && !o.rejected) revert Deadline();
+            if (o.reviewWait && !invalid && block.timestamp < o.terms.dates.reviewUntil && !o.rejected) {
+                revert Deadline();
+            }
             if (held) revert Held();
         } else if (!invalid) {
             if (status != DP23.OrderStatus.PendingApproval) {
@@ -1397,8 +1669,10 @@ contract DPGovernanceV23 {
             } else {
                 if (block.timestamp < o.explicitDeadline) revert Deadline();
                 DP23.Rule storage rule = _policy(o.policyVersion).rules[uint8(o.terms.direction)];
-                if (_explicitTimeout(rule) == DP23.TimeoutPolicy.ReferToReviewer
-                    && block.timestamp < o.terms.dates.reviewUntil) return 1;
+                if (
+                    _explicitTimeout(rule) == DP23.TimeoutPolicy.ReferToReviewer
+                        && block.timestamp < o.terms.dates.reviewUntil
+                ) return 1;
             }
         }
         return 0;
@@ -1413,23 +1687,40 @@ contract DPGovernanceV23 {
         DP23.Policy storage p = _policy(o.policyVersion);
         if (actor != p.agent) revert Unauthorized();
         DP23.Terms memory t = o.terms;
-        if (t.direction != DP23.Direction.Buy || t.priceType != DP23.PriceType.Fixed
-            || t.payment != DP23.PaymentOrder.PayFirst
-            || DP23.kind(p.rules[0], t.price, t.declaredConflict, t.purpose, false) != DP23.AuthorizationKind.Immediate
-            || DP23.kind(p.rules[2], t.price, t.declaredConflict, t.purpose, false) != DP23.AuthorizationKind.Immediate) {
+        if (
+            t.direction != DP23.Direction.Buy || t.priceType != DP23.PriceType.Fixed
+                || t.payment != DP23.PaymentOrder.PayFirst
+                || DP23.kind(p.rules[0], t.price, t.declaredConflict, t.purpose, false)
+                    != DP23.AuthorizationKind.Immediate
+                || DP23.kind(p.rules[2], t.price, t.declaredConflict, t.purpose, false)
+                    != DP23.AuthorizationKind.Immediate
+        ) {
             revert InvalidState();
         }
     }
 
     function validateProposal(address actor, bytes32 id, DP23.Terms calldata terms, DP23.StageTerms[] calldata plan)
-        external view returns (uint256, uint32, bytes32)
+        external
+        view
+        returns (uint256, uint32, bytes32)
     {
         DP23.Policy storage p = _policy(mandateVersion);
         if (actor != p.agent) revert Unauthorized();
         if (!_validGrant(p)) revert InvalidState();
         _validateTerms(terms, plan, p);
-        bytes32 digest = keccak256(abi.encode(block.chainid, address(protocol), protocol.principalId(), id,
-            uint256(1), terms, keccak256(abi.encode(plan)), mandateVersion, policyDigest[mandateVersion]));
+        bytes32 digest = keccak256(
+            abi.encode(
+                block.chainid,
+                address(protocol),
+                protocol.principalId(),
+                id,
+                uint256(1),
+                terms,
+                keccak256(abi.encode(plan)),
+                mandateVersion,
+                policyDigest[mandateVersion]
+            )
+        );
         return (mandateVersion, p.limits.maxOpenProposals, digest);
     }
 
@@ -1448,47 +1739,56 @@ contract DPGovernanceV23 {
     }
 
     function _validateTerms(DP23.Terms calldata t, DP23.StageTerms[] calldata plan, DP23.Policy storage p)
-        private view
+        private
+        view
     {
-        if (!merchantAllowed[t.counterparty] || !purposeAllowed[t.purpose] || _reservedRole(t.counterparty)
-            || t.counterparty == p.agent || t.counterparty == p.roles.verifier || t.counterparty == p.roles.arbiter
-            || t.counterparty == p.roles.fallbackReviewer || t.termsHash == bytes32(0) || t.price == 0) revert InvalidInput();
+        if (
+            !merchantAllowed[t.counterparty] || !purposeAllowed[t.purpose] || _reservedRole(t.counterparty)
+                || t.counterparty == p.agent || t.counterparty == p.roles.verifier || t.counterparty == p.roles.arbiter
+                || t.counterparty == p.roles.fallbackReviewer || t.termsHash == bytes32(0) || t.price == 0
+        ) revert InvalidInput();
         uint16 required = (uint16(1) << uint8(t.direction)) | (uint16(1) << (2 + uint8(t.priceType)))
             | (uint16(1) << (4 + uint8(t.payment))) | (uint16(1) << (8 + uint8(t.revenue)));
         if (p.limits.allowedOptions & required != required) revert InvalidInput();
-        if ((t.direction == DP23.Direction.Sell && uint8(mode) < uint8(DP23.Mode.M2))
-            || (t.direction == DP23.Direction.Buy && (t.security != 0 || t.buyerConfirmationRequired
-            || t.revenue != DP23.RevenueRoute.ReinvestDP))) revert InvalidInput();
+        if (
+            (t.direction == DP23.Direction.Sell && uint8(mode) < uint8(DP23.Mode.M2))
+                || (t.direction == DP23.Direction.Buy
+                    && (t.security != 0 || t.buyerConfirmationRequired || t.revenue != DP23.RevenueRoute.ReinvestDP))
+        ) revert InvalidInput();
         bool exchange = t.payment == DP23.PaymentOrder.AtomicExchange;
         if (exchange != (t.verification == DP23.VerificationType.AtomicTestDelivery)) revert InvalidInput();
         DP23.Deadlines calldata d = t.dates;
-        if (d.acceptBy <= block.timestamp || d.acceptBy > block.timestamp + p.limits.maxProposalWait
-            || d.approveBy <= block.timestamp || d.activateBy <= block.timestamp
-            || d.performBy <= block.timestamp || d.invoiceBy <= block.timestamp
-            || (t.security != 0 && d.warrantyUntil < d.performBy)
-            || (d.settleBy == 0) == (d.relativeSettlement == 0)
-            || (d.settleBy != 0 && d.invoiceBy > d.settleBy)
-            || ((t.payment == DP23.PaymentOrder.PerformFirst || t.payment == DP23.PaymentOrder.Milestone)
-            && d.performBy > d.invoiceBy)) revert Deadline();
+        if (
+            d.acceptBy <= block.timestamp || d.acceptBy > block.timestamp + p.limits.maxProposalWait
+                || d.approveBy <= block.timestamp || d.activateBy <= block.timestamp || d.performBy <= block.timestamp
+                || d.invoiceBy <= block.timestamp || (t.security != 0 && d.warrantyUntil < d.performBy)
+                || (d.settleBy == 0) == (d.relativeSettlement == 0) || (d.settleBy != 0 && d.invoiceBy > d.settleBy)
+                || ((t.payment == DP23.PaymentOrder.PerformFirst || t.payment == DP23.PaymentOrder.Milestone)
+                    && d.performBy > d.invoiceBy)
+        ) revert Deadline();
         bool staged = exchange || t.payment == DP23.PaymentOrder.Milestone;
         if ((staged && (plan.length == 0 || plan.length > 16)) || (!staged && plan.length != 0)) revert InvalidInput();
         uint256 total;
         for (uint256 i; i < plan.length; ++i) {
             DP23.StageTerms calldata s = plan[i];
-            if (s.cap == 0 || s.performBy <= block.timestamp || s.performBy > d.performBy
-                || s.invoiceBy <= block.timestamp || s.invoiceBy > d.invoiceBy
-                || (exchange != (s.exchangeId != bytes32(0))) || (!exchange && s.performBy > s.invoiceBy)) {
+            if (
+                s.cap == 0 || s.performBy <= block.timestamp || s.performBy > d.performBy
+                    || s.invoiceBy <= block.timestamp || s.invoiceBy > d.invoiceBy
+                    || (exchange != (s.exchangeId != bytes32(0))) || (!exchange && s.performBy > s.invoiceBy)
+            ) {
                 revert InvalidInput();
             }
-            for (uint256 j; exchange && j < i; ++j) if (s.exchangeId == plan[j].exchangeId) revert InvalidInput();
+            for (uint256 j; exchange && j < i; ++j) {
+                if (s.exchangeId == plan[j].exchangeId) revert InvalidInput();
+            }
             total += s.cap;
         }
         if (staged && total != t.price) revert InvalidInput();
     }
 
     function _reservedRole(address who) private view returns (bool) {
-        return who == address(0) || who == address(this) || who == address(protocol) || who == controller || who == legalAuthority
-            || who == clearanceAuthority || who == recoveryAuthority;
+        return who == address(0) || who == address(this) || who == address(protocol) || who == controller
+            || who == legalAuthority || who == clearanceAuthority || who == recoveryAuthority;
     }
 
     function _enabled(uint16 enabledCaps, DP23.Cap key) private pure returns (bool) {
@@ -1508,12 +1808,12 @@ contract DPGovernanceV23 {
         policyKey[++mandateVersion] = policyKey[current];
         policyDigest[mandateVersion] = policyDigest[current];
     }
-
 }
 
 contract DPGovernanceFactoryV23 {
     function deploy(address protocol, address controller, DP23.Mode mode, address[3] calldata authorities, uint64 delay)
-        external returns (DPGovernanceV23)
+        external
+        returns (DPGovernanceV23)
     {
         return new DPGovernanceV23(protocol, controller, mode, authorities, delay);
     }
@@ -1523,16 +1823,28 @@ contract DPGovernanceFactoryV23 {
 contract DPSettlementV23 {
     using DP23 for uint256;
 
-    event InvoiceSubmitted(bytes32 indexed invoice, bytes32 indexed orderId, uint256 amount,
-        bytes32 digest, uint64 deadline, bytes32 operationId);
+    event InvoiceSubmitted(
+        bytes32 indexed invoice,
+        bytes32 indexed orderId,
+        uint256 amount,
+        bytes32 digest,
+        uint64 deadline,
+        bytes32 operationId
+    );
     event SettlementApproved(bytes32 indexed invoice, bytes32 digest, address indexed controller, bytes32 operationId);
     event InvoiceNotice(bytes32 indexed invoice, uint64 at, bytes32 evidence, bytes32 operationId);
     event Allocated(bytes32 indexed orderId, bytes32 indexed invoice, uint256 amount, bytes32 operationId);
-    event InvoiceCapacityChanged(bytes32 indexed orderId, bytes32 indexed invoice, uint256 allocatedCapacity, bytes32 operationId);
+    event InvoiceCapacityChanged(
+        bytes32 indexed orderId, bytes32 indexed invoice, uint256 allocatedCapacity, bytes32 operationId
+    );
     event DisputeRaised(bytes32 indexed target, bytes32 reason, address indexed actor, bytes32 operationId);
-    event DisputeResolved(bytes32 indexed invoice, uint256 paid, uint256 released, bytes32 evidence, bytes32 operationId);
+    event DisputeResolved(
+        bytes32 indexed invoice, uint256 paid, uint256 released, bytes32 evidence, bytes32 operationId
+    );
     event TimeoutProcessed(bytes32 indexed target, uint8 indexed scope, bytes32 operationId);
-    event ExchangeExecuted(bytes32 indexed invoice, bytes32 indexed deliverable, address indexed recipient, bytes32 operationId);
+    event ExchangeExecuted(
+        bytes32 indexed invoice, bytes32 indexed deliverable, address indexed recipient, bytes32 operationId
+    );
 
     struct Invoice {
         bytes32 orderId;
@@ -1577,7 +1889,10 @@ contract DPSettlementV23 {
     mapping(bytes32 => mapping(uint8 => uint256)) public stageBooked;
     mapping(bytes32 => uint16) public pendingReviewInvoices;
     mapping(bytes32 => bool) public lateInvoiceReview;
-    constructor(DPProtocolV23 protocol_) { protocol = protocol_; }
+
+    constructor(DPProtocolV23 protocol_) {
+        protocol = protocol_;
+    }
 
     modifier atomic() {
         if (entered || protocol.externalMutationBlocked()) revert Reentrancy();
@@ -1586,21 +1901,35 @@ contract DPSettlementV23 {
         entered = false;
     }
 
-    function getInvoice(bytes32 id) external view returns (Invoice memory) { return invoices[id]; }
+    function getInvoice(bytes32 id) external view returns (Invoice memory) {
+        return invoices[id];
+    }
 
-    function getOpenInvoices(bytes32 id) external view returns (bytes32[16] memory) { return openInvoices[id]; }
-    function invoiceExists(bytes32 id) external view returns (bool) { return invoices[id].orderId != bytes32(0); }
+    function getOpenInvoices(bytes32 id) external view returns (bytes32[16] memory) {
+        return openInvoices[id];
+    }
 
+    function invoiceExists(bytes32 id) external view returns (bool) {
+        return invoices[id].orderId != bytes32(0);
+    }
 
-
-    function submitInvoice(bytes32 id, bytes32 invoiceId, bytes32 deliverable, uint8 stage, uint256 amount,
-        bytes32 evidence, bool finalInvoice, bytes32 op) external atomic returns (bytes32)
-    {
+    function submitInvoice(
+        bytes32 id,
+        bytes32 invoiceId,
+        bytes32 deliverable,
+        uint8 stage,
+        uint256 amount,
+        bytes32 evidence,
+        bool finalInvoice,
+        bytes32 op
+    ) external atomic returns (bytes32) {
         return _submit(Submission(id, invoiceId, deliverable, stage, amount, evidence, finalInvoice), false, op);
     }
 
     function submitConditionalExchangeInvoice(Submission calldata submission, bytes32 op)
-        external atomic returns (bytes32)
+        external
+        atomic
+        returns (bytes32)
     {
         return _submit(submission, true, op);
     }
@@ -1608,18 +1937,27 @@ contract DPSettlementV23 {
     function _submit(Submission memory x, bool exchange, bytes32 op) private returns (bytes32 digest) {
         DP23.Order memory o = _active(x.orderId);
         if (!protocol.governance().isGiver(x.orderId, msg.sender)) revert Unauthorized();
-        (uint64 performBy, uint64 invoiceBy, uint256 cap, bytes32 exchangeId) = protocol.performanceModule().getStageTerms(x.orderId, x.stage);
-        if (o.priceState == DP23.PriceState.Closed || x.amount > o.K - Q[x.orderId]
-            || x.amount > cap - stageBooked[x.orderId][x.stage] || (x.amount == 0 && !x.finalInvoice)
-            || x.invoiceId == bytes32(0) || invoices[x.invoiceId].orderId != bytes32(0) || x.evidence == bytes32(0)
-            || finalIntent[x.orderId] != bytes32(0) || lateInvoiceReview[x.orderId]
-            || exchange != (o.terms.payment == DP23.PaymentOrder.AtomicExchange)) revert InvalidInput();
+        (uint64 performBy, uint64 invoiceBy, uint256 cap, bytes32 exchangeId) =
+            protocol.performanceModule().getStageTerms(x.orderId, x.stage);
+        if (
+            o.priceState == DP23.PriceState.Closed || x.amount > o.K - Q[x.orderId]
+                || x.amount > cap - stageBooked[x.orderId][x.stage] || (x.amount == 0 && !x.finalInvoice)
+                || x.invoiceId == bytes32(0) || invoices[x.invoiceId].orderId != bytes32(0) || x.evidence == bytes32(0)
+                || finalIntent[x.orderId] != bytes32(0) || lateInvoiceReview[x.orderId]
+                || exchange != (o.terms.payment == DP23.PaymentOrder.AtomicExchange)
+        ) revert InvalidInput();
         if (protocol.isHeld(DP23.HoldScope.Invoice, x.invoiceId)) revert Held();
-        if (x.amount == 0 && (Q[x.orderId] != 0 || (o.terms.payment != DP23.PaymentOrder.PayFirst
-            && !protocol.performanceModule().allVerified(x.orderId)))) revert InvalidState();
+        if (
+            x.amount == 0
+                && (Q[x.orderId] != 0
+                    || (o.terms.payment != DP23.PaymentOrder.PayFirst
+                        && !protocol.performanceModule().allVerified(x.orderId)))
+        ) revert InvalidState();
         uint256 aggregate = o.priceAllocated + Q[x.orderId] + x.amount;
-        if (x.finalInvoice && o.terms.priceType == DP23.PriceType.Fixed
-            && aggregate != o.authorizedPrice - o.priceReleased) revert Capacity();
+        if (
+            x.finalInvoice && o.terms.priceType == DP23.PriceType.Fixed
+                && aggregate != o.authorizedPrice - o.priceReleased
+        ) revert Capacity();
 
         bool prepayment = o.terms.payment == DP23.PaymentOrder.PayFirst;
         if (exchange) {
@@ -1628,17 +1966,21 @@ contract DPSettlementV23 {
         } else if (prepayment || x.amount == 0) {
             if (x.deliverable != 0) revert InvalidInput();
         } else {
-            protocol.performanceModule().bookDelivery(x.orderId, x.deliverable, x.stage, x.amount);
+            protocol.performanceModule()
+                .bookDelivery(x.orderId, x.deliverable, x.stage, x.amount, x.invoiceId, x.evidence);
         }
         DP23.Rule memory rule = protocol.governance().ruleAt(o.policyVersion, 2);
-        uint256 deadline = (block.timestamp + rule.maxWait).min(o.terms.dates.settleBy == 0
-            ? block.timestamp + o.terms.dates.relativeSettlement : o.terms.dates.settleBy);
+        uint256 deadline = (block.timestamp + rule.maxWait)
+        .min(o.terms.dates.settleBy == 0 ? block.timestamp + o.terms.dates.relativeSettlement : o.terms.dates.settleBy);
         if (prepayment || exchange) deadline = deadline.min(performBy);
         if (block.timestamp >= deadline || block.timestamp >= invoiceBy) revert Deadline();
 
         protocol.useOperation(op);
-        digest = keccak256(abi.encode(block.chainid, address(protocol), protocol.principalId(), o.digest,
-            o.revision, x, exchange, deadline));
+        digest = keccak256(
+            abi.encode(
+                block.chainid, address(protocol), protocol.principalId(), o.digest, o.revision, x, exchange, deadline
+            )
+        );
         Invoice storage inv = invoices[x.invoiceId];
         inv.orderId = x.orderId;
         inv.digest = digest;
@@ -1653,8 +1995,9 @@ contract DPSettlementV23 {
         inv.finalInvoice = x.finalInvoice;
         inv.conditionalExchange = exchange;
         if (x.finalInvoice) finalIntent[x.orderId] = x.invoiceId;
-        if (x.amount == 0) inv.state = DP23.InvoiceState.Allocated;
-        else {
+        if (x.amount == 0) {
+            inv.state = DP23.InvoiceState.Allocated;
+        } else {
             Q[x.orderId] += x.amount;
             stageBooked[x.orderId][x.stage] += x.amount;
             _registerInvoice(x.orderId, x.invoiceId);
@@ -1681,9 +2024,11 @@ contract DPSettlementV23 {
         _invoiceClear(id);
         if (msg.sender != protocol.governance().rolesAt(o.policyVersion).verifier) revert Unauthorized();
         DP23.Rule memory rule = protocol.governance().ruleAt(o.policyVersion, 2);
-        if (digest != inv.digest || inv.state != DP23.InvoiceState.Open || inv.explicitRequired || !rule.optOutEnabled
-            || inv.noticed || evidence == bytes32(0) || block.timestamp >= inv.deadline
-            || block.timestamp + rule.objectionWindow > inv.deadline) revert Deadline();
+        if (
+            digest != inv.digest || inv.state != DP23.InvoiceState.Open || inv.explicitRequired || !rule.optOutEnabled
+                || inv.noticed || evidence == bytes32(0) || block.timestamp >= inv.deadline
+                || block.timestamp + rule.objectionWindow > inv.deadline
+        ) revert Deadline();
         protocol.useOperation(op);
         inv.noticed = true;
         inv.noticeAt = block.timestamp.time();
@@ -1719,8 +2064,15 @@ contract DPSettlementV23 {
         _invoiceClear(id);
         if (!_normal(inv) || inv.remaining == 0 || block.timestamp < inv.deadline) revert InvalidState();
         protocol.useOperation(op);
-        if (!inv.conditionalExchange && _eligible(inv, o) && _normalPerformanceWindow(o)
-            && (o.terms.direction == DP23.Direction.Sell || protocol.vault().canAllocateBuy(inv.remaining))) {
+        bool eligible = _eligible(inv, o);
+        if (inv.conditionalExchange && eligible) {
+            (uint64 performBy,,,) = protocol.performanceModule().getStageTerms(inv.orderId, inv.stage);
+            if (block.timestamp < performBy) revert Deadline();
+        }
+        if (
+            !inv.conditionalExchange && eligible && _normalPerformanceWindow(o)
+                && (o.terms.direction == DP23.Direction.Sell || protocol.vault().canAllocateBuy(inv.remaining))
+        ) {
             _allocate(id, inv, inv.remaining, op);
         } else {
             _review(inv, op, id);
@@ -1738,14 +2090,19 @@ contract DPSettlementV23 {
         _disputeInvoice(id, reason, op);
     }
 
-    function resolveDispute(bytes32 id, uint256 payment, uint256 released, bytes32 evidence, bytes32 op) external atomic {
+    function resolveDispute(bytes32 id, uint256 payment, uint256 released, bytes32 evidence, bytes32 op)
+        external
+        atomic
+    {
         Invoice storage inv = invoices[id];
         DP23.Order memory o = _active(inv.orderId);
         _invoiceClear(id);
         if (inv.state != DP23.InvoiceState.Disputed && inv.state != DP23.InvoiceState.Review) revert InvalidState();
         _resolver(o, inv.disputedAt);
-        if (evidence == bytes32(0) || payment > inv.remaining || released > inv.remaining - payment
-            || (payment == 0 && released == 0) || (inv.conditionalExchange && payment != 0)) revert InvalidInput();
+        if (
+            evidence == bytes32(0) || payment > inv.remaining || released > inv.remaining - payment
+                || (payment == 0 && released == 0) || (inv.conditionalExchange && payment != 0)
+        ) revert InvalidInput();
         protocol.useOperation(op);
         if (payment != 0) _allocate(id, inv, payment, op);
         if (released != 0) {
@@ -1775,14 +2132,15 @@ contract DPSettlementV23 {
         Invoice storage inv = invoices[id];
         DP23.Order memory o = _active(inv.orderId);
         _invoiceClear(id);
-        if (!inv.conditionalExchange || inv.digest != digest || !_normal(inv) || !_eligible(inv, o)
-            || inv.remaining == 0 || block.timestamp >= inv.deadline) revert InvalidState();
+        if (
+            !inv.conditionalExchange || inv.digest != digest || !_normal(inv) || !_eligible(inv, o)
+                || inv.remaining == 0
+        ) revert InvalidState();
         protocol.useOperation(op);
         address receiver = protocol.performanceModule().transferExchange(inv.orderId, id, inv.deliverable, inv.stage);
         _allocate(id, inv, inv.remaining, op);
         emit ExchangeExecuted(id, inv.deliverable, receiver, op);
     }
-
 
     function clearInvoiceReview(bytes32 id) external {
         if (msg.sender != address(protocol.performanceModule())) revert Unauthorized();
@@ -1791,27 +2149,24 @@ contract DPSettlementV23 {
 
     function processInvoiceTimeout(bytes32 id, bytes32 op) external atomic {
         DP23.Order memory o = _active(id);
-        if (block.timestamp < o.terms.dates.invoiceBy || o.priceState == DP23.PriceState.Closed
-            || lateInvoiceReview[id] || o.K == Q[id]) revert InvalidState();
+        if (
+            block.timestamp < o.terms.dates.invoiceBy || o.priceState == DP23.PriceState.Closed || lateInvoiceReview[id]
+                || o.K == Q[id]
+        ) revert InvalidState();
         protocol.useOperation(op);
         lateInvoiceReview[id] = true;
         emit TimeoutProcessed(id, 2, op);
     }
-
-
-
-
-
-
-
 
     function _approve(bytes32 id, bytes32 digest, bytes32 op) private {
         if (msg.sender != protocol.controller()) revert Unauthorized();
         Invoice storage inv = invoices[id];
         _active(inv.orderId);
         _invoiceClear(id);
-        if (inv.digest != digest || inv.state != DP23.InvoiceState.Open || inv.remaining == 0
-            || block.timestamp >= inv.deadline) revert InvalidState();
+        if (
+            inv.digest != digest || inv.state != DP23.InvoiceState.Open || inv.remaining == 0
+                || block.timestamp >= inv.deadline
+        ) revert InvalidState();
         inv.approvedAt = block.timestamp.time();
         inv.approvedBy = msg.sender;
         inv.state = DP23.InvoiceState.Approved;
@@ -1822,8 +2177,10 @@ contract DPSettlementV23 {
         Invoice storage inv = invoices[id];
         DP23.Order memory o = _active(inv.orderId);
         _invoiceClear(id);
-        if (inv.conditionalExchange || !_normal(inv) || !_eligible(inv, o) || !_normalPerformanceWindow(o)
-            || amount == 0 || amount > inv.remaining) revert InvalidState();
+        if (
+            inv.conditionalExchange || !_normal(inv) || !_eligible(inv, o) || !_normalPerformanceWindow(o)
+                || amount == 0 || amount > inv.remaining
+        ) revert InvalidState();
         _allocate(id, inv, amount, op);
     }
 
@@ -1856,7 +2213,12 @@ contract DPSettlementV23 {
             if (!_normal(inv)) --pendingReviewInvoices[inv.orderId];
             inv.state = terminal;
             bytes32[16] storage active = openInvoices[inv.orderId];
-            for (uint256 i; i < 16; ++i) if (active[i] == id) { delete active[i]; break; }
+            for (uint256 i; i < 16; ++i) {
+                if (active[i] == id) {
+                    delete active[i];
+                    break;
+                }
+            }
             if (inv.conditionalExchange) protocol.performanceModule().unbookExchange(inv.deliverable);
         }
         emit InvoiceCapacityChanged(inv.orderId, id, Q[inv.orderId], op);
@@ -1864,20 +2226,36 @@ contract DPSettlementV23 {
 
     function _registerInvoice(bytes32 orderId, bytes32 id) private {
         bytes32[16] storage active = openInvoices[orderId];
-        for (uint256 i; i < 16; ++i) if (active[i] == 0) { active[i] = id; return; }
+        for (uint256 i; i < 16; ++i) {
+            if (active[i] == 0) {
+                active[i] = id;
+                return;
+            }
+        }
         revert Capacity();
     }
 
-    function _updateConditionalApprovals(bytes32 orderId, DP23.Order memory o, DP23.Rule memory rule,
-        uint256 aggregate, bytes32 op) private
-    {
+    function _updateConditionalApprovals(
+        bytes32 orderId,
+        DP23.Order memory o,
+        DP23.Rule memory rule,
+        uint256 aggregate,
+        bytes32 op
+    ) private {
         bytes32[16] storage active = openInvoices[orderId];
         for (uint256 i; i < 16; ++i) {
             bytes32 id = active[i];
             if (id == 0) continue;
             Invoice storage inv = invoices[id];
-            if (DP23.kind(rule, aggregate, o.terms.declaredConflict, o.terms.purpose,
-                    inv.finalInvoice && aggregate != o.terms.price) == DP23.AuthorizationKind.Explicit) {
+            if (
+                DP23.kind(
+                        rule,
+                        aggregate,
+                        o.terms.declaredConflict,
+                        o.terms.purpose,
+                        inv.finalInvoice && aggregate != o.terms.price
+                    ) == DP23.AuthorizationKind.Explicit
+            ) {
                 inv.explicitRequired = true;
                 if (inv.approvedBy == address(0) && _normal(inv) && block.timestamp >= inv.deadline) {
                     _review(inv, op, id);
@@ -1891,9 +2269,11 @@ contract DPSettlementV23 {
         _active(inv.orderId);
         if (inv.remaining == 0 || inv.state == DP23.InvoiceState.Disputed || reason == 0) revert InvalidState();
         protocol.useOperation(op);
-        if (_normal(inv)) ++pendingReviewInvoices[inv.orderId];
+        if (_normal(inv)) {
+            ++pendingReviewInvoices[inv.orderId];
+            inv.disputedAt = block.timestamp.time();
+        }
         inv.state = DP23.InvoiceState.Disputed;
-        inv.disputedAt = block.timestamp.time();
         emit DisputeRaised(id, reason, msg.sender, op);
     }
 
@@ -1903,7 +2283,6 @@ contract DPSettlementV23 {
         ++pendingReviewInvoices[inv.orderId];
         emit TimeoutProcessed(id, 0, op);
     }
-
 
     function _active(bytes32 id) private view returns (DP23.Order memory o) {
         o = protocol.getOrder(id);
@@ -1921,18 +2300,17 @@ contract DPSettlementV23 {
         revert Unauthorized();
     }
 
-
     function _resolver(DP23.Order memory o, uint64 disputedAt) private view {
         DP23.Roles memory r = protocol.governance().rolesAt(o.policyVersion);
         address actor = block.timestamp >= uint256(disputedAt) + r.fallbackDelay ? r.fallbackReviewer : r.arbiter;
         if (msg.sender != actor) revert Unauthorized();
     }
-
-
 }
 
 contract DPSettlementFactoryV23 {
-    function deploy(DPProtocolV23 protocol) external returns (DPSettlementV23) { return new DPSettlementV23(protocol); }
+    function deploy(DPProtocolV23 protocol) external returns (DPSettlementV23) {
+        return new DPSettlementV23(protocol);
+    }
 }
 
 /// @notice Independently tracked performance, verification and closure rules.
@@ -1941,15 +2319,21 @@ contract DPPerformanceV23 {
     event DisputeRaised(bytes32 indexed target, bytes32 reason, address indexed actor, bytes32 operationId);
     event TimeoutProcessed(bytes32 indexed target, uint8 indexed scope, bytes32 operationId);
 
-    event PerformanceReported(bytes32 indexed id, bytes32 indexed deliverable, uint256 amount,
-        bytes32 evidence, bytes32 operationId);
-    event PerformanceConfirmed(bytes32 indexed id, bytes32 indexed deliverable, address indexed verifier, bytes32 operationId);
+    event PerformanceReported(
+        bytes32 indexed id, bytes32 indexed deliverable, uint256 amount, bytes32 evidence, bytes32 operationId
+    );
+    event PerformanceConfirmed(
+        bytes32 indexed id, bytes32 indexed deliverable, address indexed verifier, bytes32 operationId
+    );
     event ClosureAssented(bytes32 indexed id, bytes32 digest, address indexed actor, bytes32 operationId);
     event PriceClosed(bytes32 indexed id, uint256 released, bytes32 operationId);
     event PerformanceChanged(bytes32 indexed id, DP23.PerformanceState state, bytes32 evidence, bytes32 operationId);
     event OrderClosed(bytes32 indexed id, bytes32 operationId);
     event SecurityDisputed(bytes32 indexed id, bytes32 evidence, bytes32 operationId);
     event SecurityReleaseConfirmed(bytes32 indexed id, bytes32 digest, bytes32 operationId);
+    event SecurityDisputeResolved(
+        bytes32 indexed id, uint256 award, uint256 released, bytes32 evidence, bytes32 operationId
+    );
     mapping(bytes32 => uint64) public securityDisputedAt;
     mapping(bytes32 => bool) private agreedSecurityRelease;
 
@@ -1963,10 +2347,11 @@ contract DPPerformanceV23 {
         bool confirmed;
     }
 
-
     DPProtocolV23 public immutable protocol;
     bool private entered;
     mapping(bytes32 => Delivery) private deliveries;
+    mapping(bytes32 => bool) public needsCorrectionVerification;
+    mapping(bytes32 => uint8) private correctionVerification;
     mapping(bytes32 => mapping(uint8 => uint256)) public stageVerified;
     mapping(bytes32 => uint16) public startedStages;
     mapping(bytes32 => uint16) public verifiedStages;
@@ -1978,7 +2363,9 @@ contract DPPerformanceV23 {
     mapping(bytes32 => bool) public mockConsumed;
     mapping(bytes32 => bytes32) public exchangeInvoice;
 
-    constructor(DPProtocolV23 protocol_) { protocol = protocol_; }
+    constructor(DPProtocolV23 protocol_) {
+        protocol = protocol_;
+    }
 
     modifier atomic() {
         if (entered || protocol.externalMutationBlocked()) revert Reentrancy();
@@ -1992,14 +2379,53 @@ contract DPPerformanceV23 {
         _;
     }
 
-    function bookDelivery(bytes32 id, bytes32 deliverable, uint8 stage, uint256 amount) external onlySettlement {
+    function bookDelivery(
+        bytes32 id,
+        bytes32 deliverable,
+        uint8 stage,
+        uint256 amount,
+        bytes32 invoice,
+        bytes32 evidence
+    ) external onlySettlement {
         Delivery storage d = deliveries[deliverable];
         if (d.orderId != id || d.stage != stage || !d.confirmed || amount > d.amount - d.invoiced) revert Capacity();
+        if (needsCorrectionVerification[deliverable]) {
+            bytes32 key = keccak256(abi.encode(deliverable, invoice, evidence));
+            if (correctionVerification[key] != 3) revert Unauthorized();
+            delete correctionVerification[key];
+        }
         d.invoiced += amount;
     }
 
     function unbookDelivery(bytes32 deliverable, uint256 amount) external onlySettlement {
         deliveries[deliverable].invoiced -= amount;
+        needsCorrectionVerification[deliverable] = true;
+    }
+
+    function confirmInvoiceCorrection(bytes32 deliverable, bytes32 replacement, bytes32 evidence, bytes32 op)
+        external
+        atomic
+    {
+        Delivery storage d = deliveries[deliverable];
+        DP23.Order memory o = _active(d.orderId);
+        (, uint64 invoiceBy,,) = _stage(d.orderId, o, d.stage);
+        if (
+            !needsCorrectionVerification[deliverable] || replacement == 0 || evidence == 0
+                || block.timestamp >= invoiceBy || protocol.settlement().invoiceExists(replacement)
+        ) revert InvalidState();
+        bytes32 key = keccak256(abi.encode(deliverable, replacement, evidence));
+        uint8 old = correctionVerification[key];
+        uint8 current;
+        if (o.terms.verification == DP23.VerificationType.NamedVerifier) {
+            if (msg.sender != protocol.governance().rolesAt(o.policyVersion).verifier) revert Unauthorized();
+            current = 3;
+        } else {
+            current = old | _party(o);
+        }
+        if (current == old) revert Replayed();
+        protocol.useOperation(op);
+        correctionVerification[key] = current;
+        emit PerformanceConfirmed(d.orderId, key, msg.sender, op);
     }
 
     function registerMockEntitlement(bytes32 id, bytes32 op) external atomic {
@@ -2008,24 +2434,32 @@ contract DPPerformanceV23 {
         mockOwner[id] = msg.sender == protocol.controller() ? address(protocol) : msg.sender;
     }
 
-
     function bookExchange(bytes32 id, bytes32 invoice, bytes32 entitlement) external onlySettlement {
         DP23.Order memory o = _active(id);
-        if (exchangeInvoice[entitlement] != 0 || mockConsumed[entitlement]
-            || mockOwner[entitlement] != _exchangeGiver(o)) revert InvalidInput();
+        if (
+            exchangeInvoice[entitlement] != 0 || mockConsumed[entitlement]
+                || mockOwner[entitlement] != _exchangeGiver(o)
+        ) revert InvalidInput();
         exchangeInvoice[entitlement] = invoice;
     }
 
-    function unbookExchange(bytes32 entitlement) external onlySettlement { delete exchangeInvoice[entitlement]; }
+    function unbookExchange(bytes32 entitlement) external onlySettlement {
+        delete exchangeInvoice[entitlement];
+    }
 
     function transferExchange(bytes32 id, bytes32 invoice, bytes32 entitlement, uint8 stage)
-        external onlySettlement returns (address receiver)
+        external
+        onlySettlement
+        returns (address receiver)
     {
         DP23.Order memory o = _active(id);
-        (uint64 performBy,,,bytes32 expected) = _stage(id, o, stage);
-        if (expected != entitlement || exchangeInvoice[entitlement] != invoice || mockConsumed[entitlement]
-            || mockOwner[entitlement] != _exchangeGiver(o) || block.timestamp >= performBy
-            || performanceDisputedAt[id] != 0 || (stage != 0 && verifiedStages[id] & (uint16(1) << (stage - 1)) == 0)) {
+        (uint64 performBy,,, bytes32 expected) = _stage(id, o, stage);
+        if (
+            expected != entitlement || exchangeInvoice[entitlement] != invoice || mockConsumed[entitlement]
+                || mockOwner[entitlement] != _exchangeGiver(o) || block.timestamp >= performBy
+                || performanceDisputedAt[id] != 0
+                || (stage != 0 && verifiedStages[id] & (uint16(1) << (stage - 1)) == 0)
+        ) {
             revert InvalidState();
         }
         receiver = _exchangeReceiver(o);
@@ -2042,7 +2476,9 @@ contract DPPerformanceV23 {
         return o.terms.direction == DP23.Direction.Buy ? address(protocol) : o.terms.counterparty;
     }
 
-    function allVerified(bytes32 id) external view returns (bool) { return _verified(id); }
+    function allVerified(bytes32 id) external view returns (bool) {
+        return _verified(id);
+    }
 
     function getStageTerms(bytes32 id, uint8 index) external view returns (uint64, uint64, uint256, bytes32) {
         return _stage(id, protocol.getOrder(id), index);
@@ -2051,7 +2487,9 @@ contract DPPerformanceV23 {
     function raiseSecurityDispute(bytes32 id, bytes32 evidence, bytes32 op) external atomic {
         DP23.Order memory o = _active(id);
         _party(o);
-        if (o.securityState != DP23.SecurityState.Open || securityDisputedAt[id] != 0 || evidence == 0) revert InvalidState();
+        if (o.securityState != DP23.SecurityState.Open || securityDisputedAt[id] != 0 || evidence == 0) {
+            revert InvalidState();
+        }
         protocol.useOperation(op);
         securityDisputedAt[id] = block.timestamp.time();
         emit SecurityDisputed(id, evidence, op);
@@ -2063,8 +2501,10 @@ contract DPPerformanceV23 {
             if (msg.sender != protocol.governance().rolesAt(o.policyVersion).verifier) revert Unauthorized();
             if (block.timestamp < o.terms.dates.warrantyUntil) revert Deadline();
         }
-        if (o.securityState != DP23.SecurityState.Open || securityDisputedAt[id] != 0
-            || amount == 0 || amount > o.security || evidence == 0) revert InvalidState();
+        if (
+            o.securityState != DP23.SecurityState.Open || securityDisputedAt[id] != 0 || amount == 0
+                || amount > o.security || evidence == 0
+        ) revert InvalidState();
         bytes32 digest = _securityReleaseDigest(id, o, amount, evidence);
         if (agreedSecurityRelease[digest]) revert Replayed();
         protocol.useOperation(op);
@@ -2082,30 +2522,39 @@ contract DPPerformanceV23 {
     }
 
     function resolveSellerSecurity(bytes32 id, uint256 award, uint256 released, bytes32 evidence, bytes32 op)
-        external atomic
+        external
+        atomic
     {
         DP23.Order memory o = _active(id);
         uint64 dispute = securityDisputedAt[id];
-        if (dispute == 0 || o.securityState != DP23.SecurityState.Open || award > o.security
-            || released > o.security - award || (award == 0 && released == 0) || evidence == 0) revert InvalidState();
+        if (
+            dispute == 0 || o.securityState != DP23.SecurityState.Open || award > o.security
+                || released > o.security - award || (award == 0 && released == 0) || evidence == 0
+        ) revert InvalidState();
         _resolver(o, dispute);
         protocol.useOperation(op);
         if (award + released == o.security) delete securityDisputedAt[id];
         protocol.applySecurityResolution(id, award, released, op);
-        emit PerformanceChanged(id, performanceState(id), evidence, op);
+        emit SecurityDisputeResolved(id, award, released, evidence, op);
     }
 
     function _securityReleaseDigest(bytes32 id, DP23.Order memory o, uint256 amount, bytes32 evidence)
-        private pure returns (bytes32)
+        private
+        pure
+        returns (bytes32)
     {
         return keccak256(abi.encode(id, o.digest, amount, o.security, evidence));
     }
 
-    function getDelivery(bytes32 id) external view returns (Delivery memory) { return deliveries[id]; }
+    function getDelivery(bytes32 id) external view returns (Delivery memory) {
+        return deliveries[id];
+    }
 
     function performanceState(bytes32 id) public view returns (DP23.PerformanceState) {
         DP23.PerformanceState state = performance[id];
-        if (state == DP23.PerformanceState.NotPermitted && protocol.getOrder(id).everActive) return DP23.PerformanceState.Permitted;
+        if (state == DP23.PerformanceState.NotPermitted && protocol.getOrder(id).everActive) {
+            return DP23.PerformanceState.Permitted;
+        }
         return state;
     }
 
@@ -2114,10 +2563,12 @@ contract DPPerformanceV23 {
         if (!protocol.governance().isGiver(id, msg.sender)) revert Unauthorized();
         (uint64 performBy,,,) = _stage(id, o, stage);
         uint16 bit = uint16(1) << stage;
-        if (startedStages[id] & bit != 0 || block.timestamp >= performBy
-            || o.terms.payment == DP23.PaymentOrder.AtomicExchange || performanceDisputedAt[id] != 0
-            || performance[id] >= DP23.PerformanceState.Completed
-            || (stage != 0 && verifiedStages[id] & (bit >> 1) == 0)) revert InvalidState();
+        if (
+            startedStages[id] & bit != 0 || block.timestamp >= performBy
+                || o.terms.payment == DP23.PaymentOrder.AtomicExchange || performanceDisputedAt[id] != 0
+                || performance[id] >= DP23.PerformanceState.Completed
+                || (stage != 0 && verifiedStages[id] & (bit >> 1) == 0)
+        ) revert InvalidState();
         if (o.terms.payment == DP23.PaymentOrder.PayFirst && !protocol.paymentDelivered(id)) revert InvalidState();
         protocol.useOperation(op);
         startedStages[id] |= bit;
@@ -2125,16 +2576,23 @@ contract DPPerformanceV23 {
         emit PerformanceChanged(id, DP23.PerformanceState.InProgress, 0, op);
     }
 
-    function reportPerformance(bytes32 id, uint8 stage, bytes32 deliverable, uint256 amount, bytes32 evidence,
-        bytes32 op) external atomic
-    {
+    function reportPerformance(
+        bytes32 id,
+        uint8 stage,
+        bytes32 deliverable,
+        uint256 amount,
+        bytes32 evidence,
+        bytes32 op
+    ) external atomic {
         DP23.Order memory o = _active(id);
         if (!protocol.governance().isGiver(id, msg.sender)) revert Unauthorized();
-        (uint64 performBy,,uint256 cap,) = _stage(id, o, stage);
-        if (startedStages[id] & (uint16(1) << stage) == 0 || block.timestamp >= performBy
-            || performanceDisputedAt[id] != 0 || performance[id] >= DP23.PerformanceState.Completed
-            || deliveries[deliverable].orderId != bytes32(0) || deliverable == bytes32(0)
-            || evidence == bytes32(0) || amount == 0 || amount > cap) revert InvalidState();
+        (uint64 performBy,, uint256 cap,) = _stage(id, o, stage);
+        if (
+            startedStages[id] & (uint16(1) << stage) == 0 || block.timestamp >= performBy
+                || performanceDisputedAt[id] != 0 || performance[id] >= DP23.PerformanceState.Completed
+                || deliveries[deliverable].orderId != bytes32(0) || deliverable == bytes32(0) || evidence == bytes32(0)
+                || amount == 0 || amount > cap
+        ) revert InvalidState();
         protocol.useOperation(op);
         deliveries[deliverable] = Delivery(id, evidence, amount, 0, stage, 0, false);
         emit PerformanceReported(id, deliverable, amount, evidence, op);
@@ -2143,10 +2601,12 @@ contract DPPerformanceV23 {
     function confirmPerformance(bytes32 deliverable, bytes32 evidence, bytes32 op) external atomic {
         Delivery storage d = deliveries[deliverable];
         DP23.Order memory o = _active(d.orderId);
-        (uint64 performBy,,uint256 cap,) = _stage(d.orderId, o, d.stage);
-        if (d.confirmed || evidence != d.evidence || block.timestamp >= performBy
-            || performanceDisputedAt[d.orderId] != 0 || performance[d.orderId] >= DP23.PerformanceState.Completed
-            || d.amount > cap - stageVerified[d.orderId][d.stage]) revert InvalidState();
+        (uint64 performBy,, uint256 cap,) = _stage(d.orderId, o, d.stage);
+        if (
+            d.confirmed || evidence != d.evidence || block.timestamp >= performBy
+                || performanceDisputedAt[d.orderId] != 0 || performance[d.orderId] >= DP23.PerformanceState.Completed
+                || d.amount > cap - stageVerified[d.orderId][d.stage]
+        ) revert InvalidState();
         uint8 confirmations;
         if (o.terms.verification == DP23.VerificationType.NamedVerifier) {
             if (msg.sender != protocol.governance().rolesAt(o.policyVersion).verifier) revert Unauthorized();
@@ -2167,8 +2627,10 @@ contract DPPerformanceV23 {
 
     function processPerformanceTimeout(bytes32 id, bytes32 op) external atomic {
         DP23.Order memory o = _active(id);
-        if (block.timestamp < o.terms.dates.performBy || performanceDisputedAt[id] != 0
-            || performance[id] >= DP23.PerformanceState.Completed || _verified(id)) revert InvalidState();
+        if (
+            block.timestamp < o.terms.dates.performBy || performanceDisputedAt[id] != 0
+                || performance[id] >= DP23.PerformanceState.Completed || _verified(id)
+        ) revert InvalidState();
         protocol.useOperation(op);
         performanceDisputedAt[id] = block.timestamp.time();
         emit TimeoutProcessed(id, 1, op);
@@ -2179,8 +2641,9 @@ contract DPPerformanceV23 {
         if (!protocol.governance().isGiver(id, msg.sender)) revert Unauthorized();
         if (evidence == 0 || block.timestamp < o.terms.dates.performBy) revert Deadline();
         protocol.useOperation(op);
-        if (performance[id] < DP23.PerformanceState.Completed && !_verified(id)
-            && performanceDisputedAt[id] == 0) performanceDisputedAt[id] = block.timestamp.time();
+        if (performance[id] < DP23.PerformanceState.Completed && !_verified(id) && performanceDisputedAt[id] == 0) {
+            performanceDisputedAt[id] = block.timestamp.time();
+        }
         emit PerformanceReported(id, 0, 0, evidence, op);
     }
 
@@ -2208,14 +2671,20 @@ contract DPPerformanceV23 {
 
     function closePrice(bytes32 id, bytes32 evidence, bytes32 op) external atomic {
         DP23.Order memory o = _active(id);
-        if (o.priceState == DP23.PriceState.Closed || protocol.settlement().Q(id) != 0 || protocol.settlement().pendingReviewInvoices(id) != 0) revert InvalidState();
+        if (
+            o.priceState == DP23.PriceState.Closed || protocol.settlement().Q(id) != 0
+                || protocol.settlement().pendingReviewInvoices(id) != 0
+        ) revert InvalidState();
         if (o.K != 0) {
             bool performed = _verified(id) || performance[id] >= DP23.PerformanceState.Completed;
-            bool cleanPrepayment = o.terms.payment == DP23.PaymentOrder.PayFirst
-                && o.terms.earlyTermination && startedStages[id] == 0 && o.priceAllocated == 0;
+            bool cleanPrepayment = o.terms.payment == DP23.PaymentOrder.PayFirst && o.terms.earlyTermination
+                && startedStages[id] == 0 && o.priceAllocated == 0;
             if (!performed && !cleanPrepayment) revert InvalidState();
             uint8 consents = closureAssents[_closureDigest(id, o, false, evidence)];
-            if (consents & 3 != 3 && (consents & 4 == 0 || (!o.terms.earlyTermination && protocol.settlement().finalIntent(id) == 0))) {
+            if (
+                consents & 3 != 3
+                    && (consents & 4 == 0 || (!o.terms.earlyTermination && protocol.settlement().finalIntent(id) == 0))
+            ) {
                 revert Unauthorized();
             }
             if (performanceDisputedAt[id] != 0) revert InvalidState();
@@ -2228,8 +2697,9 @@ contract DPPerformanceV23 {
 
     function completePerformance(bytes32 id, bytes32 op) external atomic {
         _active(id);
-        if (!_verified(id) || performanceDisputedAt[id] != 0
-            || performance[id] >= DP23.PerformanceState.Completed) revert InvalidState();
+        if (!_verified(id) || performanceDisputedAt[id] != 0 || performance[id] >= DP23.PerformanceState.Completed) {
+            revert InvalidState();
+        }
         protocol.useOperation(op);
         performance[id] = DP23.PerformanceState.Completed;
         emit PerformanceChanged(id, DP23.PerformanceState.Completed, 0, op);
@@ -2250,8 +2720,11 @@ contract DPPerformanceV23 {
 
     function closeOrder(bytes32 id, bytes32 op) external atomic {
         _active(id);
-        if (performance[id] < DP23.PerformanceState.Completed || protocol.settlement().Q(id) != 0 || protocol.settlement().pendingReviewInvoices(id) != 0
-            || performanceDisputedAt[id] != 0 || protocol.settlement().lateInvoiceReview(id)) revert InvalidState();
+        if (
+            performance[id] < DP23.PerformanceState.Completed || protocol.settlement().Q(id) != 0
+                || protocol.settlement().pendingReviewInvoices(id) != 0 || performanceDisputedAt[id] != 0
+                || protocol.settlement().lateInvoiceReview(id)
+        ) revert InvalidState();
         protocol.useOperation(op);
         protocol.closeFromSettlement(id);
         emit OrderClosed(id, op);
@@ -2263,8 +2736,14 @@ contract DPPerformanceV23 {
         return uint256(verifiedStages[id]) == (uint256(1) << count) - 1;
     }
 
-    function _closureDigest(bytes32 id, DP23.Order memory o, bool terminate, bytes32 evidence) private view returns (bytes32) {
-        return keccak256(abi.encode(address(protocol), id, o.digest, terminate, evidence, o.K, protocol.settlement().Q(id)));
+    function _closureDigest(bytes32 id, DP23.Order memory o, bool terminate, bytes32 evidence)
+        private
+        view
+        returns (bytes32)
+    {
+        return keccak256(
+            abi.encode(address(protocol), id, o.digest, terminate, evidence, o.K, protocol.settlement().Q(id))
+        );
     }
 
     function _active(bytes32 id) private view returns (DP23.Order memory o) {
@@ -2273,13 +2752,11 @@ contract DPPerformanceV23 {
         if (protocol.isHeld(DP23.HoldScope.Order, id)) revert Held();
     }
 
-
     function _party(DP23.Order memory o) private view returns (uint8) {
         if (msg.sender == protocol.controller()) return 1;
         if (msg.sender == o.terms.counterparty) return 2;
         revert Unauthorized();
     }
-
 
     function _resolver(DP23.Order memory o, uint64 disputedAt) private view {
         DP23.Roles memory r = protocol.governance().rolesAt(o.policyVersion);
@@ -2287,10 +2764,10 @@ contract DPPerformanceV23 {
         if (msg.sender != actor) revert Unauthorized();
     }
 
-
-
     function _stage(bytes32 id, DP23.Order memory o, uint8 index)
-        private view returns (uint64 performBy, uint64 invoiceBy, uint256 cap, bytes32 exchange)
+        private
+        view
+        returns (uint64 performBy, uint64 invoiceBy, uint256 cap, bytes32 exchange)
     {
         if (o.terms.payment == DP23.PaymentOrder.Milestone || o.terms.payment == DP23.PaymentOrder.AtomicExchange) {
             if (index >= protocol.stageCount(id)) revert InvalidInput();
@@ -2303,13 +2780,22 @@ contract DPPerformanceV23 {
 }
 
 contract DPPerformanceFactoryV23 {
-    function deploy(DPProtocolV23 protocol) external returns (DPPerformanceV23) { return new DPPerformanceV23(protocol); }
+    function deploy(DPProtocolV23 protocol) external returns (DPPerformanceV23) {
+        return new DPPerformanceV23(protocol);
+    }
 }
 
 /// @notice A single pending price revision per Active order. Old invoices and lots retain their identities.
 contract DPAmendmentV23 {
-    event AmendmentProposed(bytes32 indexed id, bytes32 indexed digest, uint256 baseRevision,
-        bytes32 baseDigest, uint256 newPrice, uint64 deadline, bytes32 operationId);
+    event AmendmentProposed(
+        bytes32 indexed id,
+        bytes32 indexed digest,
+        uint256 baseRevision,
+        bytes32 baseDigest,
+        uint256 newPrice,
+        uint64 deadline,
+        bytes32 operationId
+    );
     event AmendmentAccepted(bytes32 indexed id, bytes32 indexed digest, address buyerOrSeller, bytes32 operationId);
     event AmendmentFunded(bytes32 indexed id, bytes32 indexed digest, uint256 addedEscrow, bytes32 operationId);
     event AmendmentFinished(bytes32 indexed id, bytes32 indexed digest, bool applied, bytes32 operationId);
@@ -2331,7 +2817,9 @@ contract DPAmendmentV23 {
     mapping(bytes32 => Proposal) private proposed;
     mapping(bytes32 => uint256) public nonce;
 
-    constructor(DPProtocolV23 protocol_) { protocol = protocol_; }
+    constructor(DPProtocolV23 protocol_) {
+        protocol = protocol_;
+    }
 
     modifier atomic() {
         if (entered || protocol.externalMutationBlocked()) revert Reentrancy();
@@ -2340,28 +2828,58 @@ contract DPAmendmentV23 {
         entered = false;
     }
 
-    function pendingDigest(bytes32 id) external view returns (bytes32) { return proposed[id].digest; }
-    function getAmendment(bytes32 id) external view returns (Proposal memory) { return proposed[id]; }
+    function pendingDigest(bytes32 id) external view returns (bytes32) {
+        return proposed[id].digest;
+    }
 
-    function proposeAmendment(bytes32 id, uint256 baseRevision, bytes32 baseDigest, uint256 newPrice,
-        bytes32 termsHash, uint64 deadline, bytes32 op) external atomic returns (bytes32 digest)
-    {
+    function getAmendment(bytes32 id) external view returns (Proposal memory) {
+        return proposed[id];
+    }
+
+    function proposeAmendment(
+        bytes32 id,
+        uint256 baseRevision,
+        bytes32 baseDigest,
+        uint256 newPrice,
+        bytes32 termsHash,
+        uint64 deadline,
+        bytes32 op
+    ) external atomic returns (bytes32 digest) {
         DPGovernanceV23 gov = protocol.governance();
         uint256 grant = gov.mandateVersion();
         if (msg.sender != gov.agentAt(grant) && msg.sender != gov.controller()) revert Unauthorized();
         DP23.Order memory o = protocol.getOrder(id);
         _checkClear(id);
         if (baseRevision != o.revision || baseDigest != o.digest) revert StaleTerms();
-        if (!o.everActive || o.status == DP23.OrderStatus.Closed || o.priceState == DP23.PriceState.Closed
-            || protocol.stageCount(id) != 0 || proposed[id].digest != 0 || newPrice == 0
-            || newPrice == o.terms.price || termsHash == 0
-            || (newPrice > o.terms.price && o.terms.priceType == DP23.PriceType.Fixed)) revert InvalidInput();
+        if (
+            !o.everActive || o.status == DP23.OrderStatus.Closed || o.priceState == DP23.PriceState.Closed
+                || protocol.stageCount(id) != 0 || proposed[id].digest != 0 || newPrice == 0
+                || newPrice == o.K + o.priceAllocated || termsHash == 0
+                || (newPrice > o.K + o.priceAllocated && o.terms.priceType == DP23.PriceType.Fixed)
+        ) revert InvalidInput();
+        _grantPermissions(o, gov);
         uint256 grantEnd = gov.getPolicy(grant).validUntil;
-        if (!gov.validVersion(grant) || block.timestamp >= deadline || deadline > grantEnd
-            || deadline > o.terms.dates.performBy) revert Deadline();
+        if (
+            !gov.validVersion(grant) || block.timestamp >= deadline || deadline > grantEnd
+                || deadline > o.terms.dates.performBy
+        ) revert Deadline();
         protocol.useOperation(op);
-        digest = keccak256(abi.encode(block.chainid, address(protocol), protocol.principalId(),
-            id, ++nonce[id], baseRevision, baseDigest, grant, gov.policyDigest(grant), newPrice, termsHash, deadline));
+        digest = keccak256(
+            abi.encode(
+                block.chainid,
+                address(protocol),
+                protocol.principalId(),
+                id,
+                ++nonce[id],
+                baseRevision,
+                baseDigest,
+                grant,
+                gov.policyDigest(grant),
+                newPrice,
+                termsHash,
+                deadline
+            )
+        );
         proposed[id] = Proposal(digest, baseDigest, baseRevision, grant, block.chainid, newPrice, 0, deadline, false);
         emit AmendmentProposed(id, digest, baseRevision, baseDigest, newPrice, deadline, op);
     }
@@ -2380,8 +2898,12 @@ contract DPAmendmentV23 {
         Proposal storage p = proposed[id];
         DP23.Order memory o = _valid(id, p, digest);
         if (msg.sender != o.terms.counterparty) revert Unauthorized();
-        if (!p.accepted || o.terms.direction != DP23.Direction.Sell || p.newPrice <= o.terms.price
-            || msg.value == 0 || msg.value > p.newPrice - o.terms.price - p.extraEscrow) revert Capacity();
+        uint256 currentPrice = o.K + o.priceAllocated;
+        if (
+            !p.accepted || o.terms.direction != DP23.Direction.Sell || p.newPrice <= currentPrice
+                || p.extraEscrow > p.newPrice - currentPrice || msg.value == 0
+                || msg.value > p.newPrice - currentPrice - p.extraEscrow
+        ) revert Capacity();
         protocol.useOperation(op);
         p.extraEscrow += msg.value;
         protocol.depositAmendmentFunds{value: msg.value}(op);
@@ -2401,8 +2923,10 @@ contract DPAmendmentV23 {
         Proposal memory p = proposed[id];
         DP23.Order memory o = protocol.getOrder(id);
         if (digest == 0 || digest != p.digest) revert StaleTerms();
-        if (block.timestamp < p.deadline && protocol.governance().validVersion(p.grant)
-            && o.digest == p.baseDigest && p.chainId == block.chainid && o.priceState == DP23.PriceState.Open) {
+        if (
+            block.timestamp < p.deadline && protocol.governance().validVersion(p.grant) && o.digest == p.baseDigest
+                && p.chainId == block.chainid && o.priceState == DP23.PriceState.Open
+        ) {
             revert Deadline();
         }
         _finishRefund(id, p, op);
@@ -2431,12 +2955,15 @@ contract DPAmendmentV23 {
         if (!explicit) {
             DP23.Rule memory rule = protocol.governance().ruleAt(p.grant, uint8(o.terms.direction));
             uint256 maxPriceOrSecurity = p.newPrice > o.terms.security ? p.newPrice : o.terms.security;
-            if (p.newPrice < o.terms.price || DP23.kind(rule, maxPriceOrSecurity, o.terms.declaredConflict,
-                    o.terms.purpose, false) != DP23.AuthorizationKind.Immediate) revert Unauthorized();
+            if (
+                p.newPrice < o.K + o.priceAllocated
+                    || DP23.kind(rule, maxPriceOrSecurity, o.terms.declaredConflict, o.terms.purpose, false)
+                        != DP23.AuthorizationKind.Immediate
+            ) revert Unauthorized();
         }
         uint256 currentPrice = o.K + o.priceAllocated;
-        uint256 necessaryEscrow = p.newPrice > currentPrice && o.terms.direction == DP23.Direction.Sell
-            ? p.newPrice - currentPrice : 0;
+        uint256 necessaryEscrow =
+            p.newPrice > currentPrice && o.terms.direction == DP23.Direction.Sell ? p.newPrice - currentPrice : 0;
         if (p.extraEscrow != necessaryEscrow || currentPrice == p.newPrice) revert Capacity();
         protocol.useOperation(op);
         protocol.applyPriceRevision(id, digest, p.newPrice, p.extraEscrow, op);
@@ -2447,9 +2974,23 @@ contract DPAmendmentV23 {
     function _valid(bytes32 id, Proposal storage p, bytes32 digest) private view returns (DP23.Order memory o) {
         _checkClear(id);
         o = protocol.getOrder(id);
-        if (digest == 0 || p.digest != digest || p.baseRevision != o.revision || p.baseDigest != o.digest
-            || p.chainId != block.chainid || !protocol.governance().validVersion(p.grant)) revert StaleTerms();
+        if (
+            digest == 0 || p.digest != digest || p.baseRevision != o.revision || p.baseDigest != o.digest
+                || p.chainId != block.chainid || !protocol.governance().validVersion(p.grant)
+        ) revert StaleTerms();
         if (block.timestamp >= p.deadline) revert Deadline();
+        _grantPermissions(o, protocol.governance());
+    }
+
+    function _grantPermissions(DP23.Order memory o, DPGovernanceV23 gov) private view {
+        if (protocol.isHeld(DP23.HoldScope.NewBusiness, 0)) revert Held();
+        DP23.Terms memory t = o.terms;
+        uint16 required = (uint16(1) << uint8(t.direction)) | (uint16(1) << (2 + uint8(t.priceType)))
+            | (uint16(1) << (4 + uint8(t.payment))) | (uint16(1) << (8 + uint8(t.revenue)));
+        if (
+            !gov.merchantAllowed(t.counterparty) || !gov.purposeAllowed(t.purpose)
+                || gov.getPolicy(gov.mandateVersion()).limits.allowedOptions & required != required
+        ) revert Unauthorized();
     }
 
     function _checkClear(bytes32 id) private view {
@@ -2458,5 +2999,7 @@ contract DPAmendmentV23 {
 }
 
 contract DPAmendmentFactoryV23 {
-    function deploy(DPProtocolV23 protocol) external returns (DPAmendmentV23) { return new DPAmendmentV23(protocol); }
+    function deploy(DPProtocolV23 protocol) external returns (DPAmendmentV23) {
+        return new DPAmendmentV23(protocol);
+    }
 }

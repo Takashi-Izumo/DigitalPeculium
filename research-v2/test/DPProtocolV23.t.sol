@@ -2,8 +2,28 @@
 pragma solidity 0.8.24;
 
 import {
-    DP23, DPProtocolV23, DPVaultV23, DPGovernanceV23, DPSettlementV23, DPVaultFactoryV23, DPSettlementFactoryV23, DPPerformanceV23, DPPerformanceFactoryV23,
-    DPAmendmentV23, DPAmendmentFactoryV23, DPGovernanceFactoryV23, Unauthorized, InvalidInput, InvalidState, StaleTerms, Deadline, Held, Capacity, Replayed, TransferFailed, Reentrancy
+    DP23,
+    DPProtocolV23,
+    DPVaultV23,
+    DPGovernanceV23,
+    DPSettlementV23,
+    DPVaultFactoryV23,
+    DPSettlementFactoryV23,
+    DPPerformanceV23,
+    DPPerformanceFactoryV23,
+    DPAmendmentV23,
+    DPAmendmentFactoryV23,
+    DPGovernanceFactoryV23,
+    Unauthorized,
+    InvalidInput,
+    InvalidState,
+    StaleTerms,
+    Deadline,
+    Held,
+    Capacity,
+    Replayed,
+    TransferFailed,
+    Reentrancy
 } from "../src/DPProtocolV23.sol";
 
 interface Vm23 {
@@ -57,17 +77,32 @@ abstract contract ProtocolFixtureV23 {
         governanceFactory = DPGovernanceFactoryV23(_create("DPGovernanceFactoryV23", ""));
     }
 
-    function _op() internal returns (bytes32) { return bytes32(++operationSequence); }
+    function _op() internal returns (bytes32) {
+        return bytes32(++operationSequence);
+    }
 
     function _rule(DP23.ApprovalPolicy mode, DP23.TimeoutPolicy timeout) internal pure returns (DP23.Rule memory) {
         bool opt = timeout == DP23.TimeoutPolicy.AutoAuthorize;
-        return DP23.Rule(mode, timeout, DP23.TimeoutPolicy.RejectOrExpire, opt, true, false,
-            300, opt ? uint64(50) : uint64(0), 10, bytes32(0));
+        return DP23.Rule(
+            mode,
+            timeout,
+            DP23.TimeoutPolicy.RejectOrExpire,
+            opt,
+            true,
+            false,
+            300,
+            opt ? uint64(50) : uint64(0),
+            10,
+            bytes32(0)
+        );
     }
 
-    function _policy(DP23.Mode mode, DP23.ApprovalPolicy order, DP23.ApprovalPolicy acceptance,
-        DP23.ApprovalPolicy settle) internal pure returns (DP23.Policy memory p)
-    {
+    function _policy(
+        DP23.Mode mode,
+        DP23.ApprovalPolicy order,
+        DP23.ApprovalPolicy acceptance,
+        DP23.ApprovalPolicy settle
+    ) internal pure returns (DP23.Policy memory p) {
         p.agent = AGENT;
         p.validFrom = 850;
         p.validUntil = 2000;
@@ -89,9 +124,7 @@ abstract contract ProtocolFixtureV23 {
         p.limits.caps[uint8(cap)] = value;
     }
 
-    function _deploy(DP23.Mode mode, uint256 balance, DP23.Policy memory p)
-        internal returns (DPProtocolV23 dp)
-    {
+    function _deploy(DP23.Mode mode, uint256 balance, DP23.Policy memory p) internal returns (DPProtocolV23 dp) {
         dp = _newProtocol(mode);
         DPGovernanceV23 gov = dp.governance();
         gov.configureMandate(p, _op());
@@ -102,9 +135,24 @@ abstract contract ProtocolFixtureV23 {
     }
 
     function _newProtocol(DP23.Mode mode) internal returns (DPProtocolV23) {
-        return DPProtocolV23(_create("DPProtocolV23", abi.encode(mode, keccak256("test principal"),
-            [LEGAL, CLEARANCE, RECOVERY], uint64(50), uint64(0), uint64(100), vaultFactory, settlementFactory,
-            performanceFactory, amendmentFactory, governanceFactory)));
+        return DPProtocolV23(
+            _create(
+                "DPProtocolV23",
+                abi.encode(
+                    mode,
+                    keccak256("test principal"),
+                    [LEGAL, CLEARANCE, RECOVERY],
+                    uint64(50),
+                    uint64(0),
+                    uint64(100),
+                    vaultFactory,
+                    settlementFactory,
+                    performanceFactory,
+                    amendmentFactory,
+                    governanceFactory
+                )
+            )
+        );
     }
 
     function _create(string memory name, bytes memory args) internal returns (address instance) {
@@ -122,14 +170,13 @@ abstract contract ProtocolFixtureV23 {
         t.dates = DP23.Deadlines(950, 1000, 1000, 1100, 1500, 1600, 1800, 0, 1300, 1700);
     }
 
-    function _propose(DPProtocolV23 dp, bytes32 id, DP23.Terms memory terms)
-        internal returns (bytes32)
-    {
+    function _propose(DPProtocolV23 dp, bytes32 id, DP23.Terms memory terms) internal returns (bytes32) {
         return _proposePlan(dp, id, terms, new DP23.StageTerms[](0));
     }
 
     function _proposePlan(DPProtocolV23 dp, bytes32 id, DP23.Terms memory terms, DP23.StageTerms[] memory plan)
-        internal returns (bytes32)
+        internal
+        returns (bytes32)
     {
         bytes32 op = _op();
         vm.prank(AGENT);
@@ -148,9 +195,7 @@ abstract contract ProtocolFixtureV23 {
         dp.prepare(id, digest, _op());
     }
 
-    function _report(DPSettlementV23 settlement, bytes32 id, bytes32 delivery, uint8 stage, uint256 amount)
-        internal
-    {
+    function _report(DPSettlementV23 settlement, bytes32 id, bytes32 delivery, uint8 stage, uint256 amount) internal {
         DPPerformanceV23 performance = settlement.protocol().performanceModule();
         bytes32 op = _op();
         vm.prank(MERCHANT);
@@ -163,9 +208,16 @@ abstract contract ProtocolFixtureV23 {
         performance.confirmPerformance(delivery, EVIDENCE, op);
     }
 
-    function _invoice(DPSettlementV23 s, bytes32 order, bytes32 id, bytes32 delivery, uint8 stage,
-        uint256 amount, bool finalInvoice, address giver) internal returns (bytes32)
-    {
+    function _invoice(
+        DPSettlementV23 s,
+        bytes32 order,
+        bytes32 id,
+        bytes32 delivery,
+        uint8 stage,
+        uint256 amount,
+        bool finalInvoice,
+        address giver
+    ) internal returns (bytes32) {
         bytes32 op = _op();
         vm.prank(giver);
         return s.submitInvoice(order, id, delivery, stage, amount, EVIDENCE, finalInvoice, op);
@@ -190,8 +242,8 @@ abstract contract ProtocolFixtureV23 {
 
 contract PhaseABuyTest is ProtocolFixtureV23 {
     function testA01A02A03X01Y03ExplicitActivationUsesOwnBacking() public {
-        DP23.Policy memory policy = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+        DP23.Policy memory policy =
+            _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
         _limit(policy, DP23.Cap.GrossEpoch, 100);
         _limit(policy, DP23.Cap.Lifetime, 100);
         DPProtocolV23 dp = _deploy(DP23.Mode.M3, 100, policy);
@@ -218,9 +270,12 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
         require(!dp.operationUsed(op) && _ledger(dp).Rc == 100, "active expiry");
     }
 
-    function testA04A05A20X01X06X07PreActivationClaimDoesNotHold() public {
-        DPProtocolV23 dp = _deploy(DP23.Mode.M3, 500, _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None));
+    function testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold() public {
+        DPProtocolV23 dp = _deploy(
+            DP23.Mode.M3,
+            500,
+            _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None)
+        );
         bytes32 digest = _open(dp, FIRST, _terms(200, DP23.PaymentOrder.PerformFirst));
         bytes32 op = _op();
         DPPerformanceV23 performance = dp.performanceModule();
@@ -241,9 +296,9 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
         require(!dp.operationUsed(op), "duplicate expiry");
     }
 
-    function testA06A10X06X07HoldAndReviewAreSeparate() public {
-        DP23.Policy memory p = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+    function testA06A10L04X06X07HoldAndReviewAreSeparate() public {
+        DP23.Policy memory p =
+            _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
         p.rules[0].timeout = DP23.TimeoutPolicy.ReferToReviewer;
         DPProtocolV23 dp = _deploy(DP23.Mode.M3, 100, p);
         _open(dp, FIRST, _terms(30, DP23.PaymentOrder.PerformFirst));
@@ -255,8 +310,11 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
         gov.setLegalHold(holdId, DP23.HoldScope.Order, FIRST, EVIDENCE, op);
         vm.warp(1000);
         dp.processActivationTimeout(SECOND, _op());
-        require(dp.getOrder(FIRST).status == DP23.OrderStatus.PreActivationReview
-            && dp.getOrder(SECOND).status == DP23.OrderStatus.PreActivationReview, "separate review paths");
+        require(
+            dp.getOrder(FIRST).status == DP23.OrderStatus.PreActivationReview
+                && dp.getOrder(SECOND).status == DP23.OrderStatus.PreActivationReview,
+            "separate review paths"
+        );
         vm.warp(1300);
         op = _op();
         vm.expectRevert(Held.selector);
@@ -274,8 +332,8 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
         uint64[4] memory times = [uint64(999), 1000, 1099, 1100];
         for (uint256 i; i < times.length; ++i) {
             vm.warp(900);
-            DP23.Policy memory p = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.None,
-                DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+            DP23.Policy memory p =
+                _policy(DP23.Mode.M3, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
             p.rules[0] = _rule(DP23.ApprovalPolicy.None, DP23.TimeoutPolicy.AutoAuthorize);
             DPProtocolV23 dp = _deploy(DP23.Mode.M3, 100, p);
             bytes32 digest = _open(dp, FIRST, _terms(100, DP23.PaymentOrder.PerformFirst));
@@ -295,8 +353,8 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
     }
 
     function testA07X03TriggeredConditionalCannotUseNotice() public {
-        DP23.Policy memory p = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Conditional,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+        DP23.Policy memory p =
+            _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Conditional, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
         p.rules[0] = _rule(DP23.ApprovalPolicy.Required, DP23.TimeoutPolicy.AutoAuthorize);
         DPProtocolV23 dp = _newProtocol(DP23.Mode.M3);
         bytes32 op = _op();
@@ -319,8 +377,11 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
     function testF01C04C05X09CompareDeferredShortfallAndActualDelivery() public {
         for (uint8 selected = 2; selected <= 5; ++selected) {
             DP23.Mode mode = DP23.Mode(selected);
-            DPProtocolV23 dp = _deploy(mode, 100, _policy(mode, DP23.ApprovalPolicy.Required,
-                DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.Required));
+            DPProtocolV23 dp = _deploy(
+                mode,
+                100,
+                _policy(mode, DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.Required)
+            );
             bytes32 digest = _open(dp, FIRST, _terms(80, DP23.PaymentOrder.PerformFirst));
             dp.approveAndActivate(FIRST, digest, _op());
             bytes32 op = _op();
@@ -337,15 +398,19 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
                 s.settle(INVOICE, 80, op);
                 DP23.Ledger memory a = _ledger(dp);
                 require(a.B == 40 && a.Cc == 80 && a.Rc == 0 && a.P == 0, "unsecured shortfall");
-                require(s.Q(FIRST) == 80 && s.getInvoice(INVOICE).approvedBy == address(this) && !dp.operationUsed(op),
-                    "failure leaves claim and approval");
+                require(
+                    s.Q(FIRST) == 80 && s.getInvoice(INVOICE).approvedBy == address(this) && !dp.operationUsed(op),
+                    "failure leaves claim and approval"
+                );
             } else {
                 s.settle(INVOICE, 80, op);
                 uint256 before = MERCHANT.balance;
                 _claim(dp, 1, 80, MERCHANT);
                 DP23.Ledger memory a = _ledger(dp);
-                require(a.B == 20 && a.Cc + a.Rc + a.P == 0 && a.D == 80 && MERCHANT.balance - before == 80,
-                    "protected price and delivery");
+                require(
+                    a.B == 20 && a.Cc + a.Rc + a.P == 0 && a.D == 80 && MERCHANT.balance - before == 80,
+                    "protected price and delivery"
+                );
             }
         }
     }
@@ -359,9 +424,16 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
     function _repeat(uint256 count, uint256 price, uint256[6] memory expected) private {
         for (uint8 mode; mode < 6; ++mode) {
             bool conditional = mode == 1 || mode == 2 || mode == 4;
-            DPProtocolV23 dp = _deploy(DP23.Mode(mode), mode < 3 ? 200 : 100,
-                _policy(DP23.Mode(mode), conditional ? DP23.ApprovalPolicy.Conditional : DP23.ApprovalPolicy.None,
-                    DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None));
+            DPProtocolV23 dp = _deploy(
+                DP23.Mode(mode),
+                mode < 3 ? 200 : 100,
+                _policy(
+                    DP23.Mode(mode),
+                    conditional ? DP23.ApprovalPolicy.Conditional : DP23.ApprovalPolicy.None,
+                    DP23.ApprovalPolicy.None,
+                    DP23.ApprovalPolicy.None
+                )
+            );
             uint256[] memory successfulLots = new uint256[](count);
             uint256 successes;
             for (uint256 n = 1; n <= count; ++n) {
@@ -381,10 +453,15 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
                 }
             }
             uint256 before = MERCHANT.balance;
-            for (uint256 j; j < successes; ++j) _claim(dp, successfulLots[j], price, MERCHANT);
+            for (uint256 j; j < successes; ++j) {
+                _claim(dp, successfulLots[j], price, MERCHANT);
+            }
             DP23.Ledger memory a = _ledger(dp);
-            require(a.SBuy == expected[mode] && a.D == expected[mode] && a.P == 0
-                && MERCHANT.balance - before == expected[mode], "immediate comparison");
+            require(
+                a.SBuy == expected[mode] && a.D == expected[mode] && a.P == 0
+                    && MERCHANT.balance - before == expected[mode],
+                "immediate comparison"
+            );
         }
     }
 }
@@ -453,12 +530,16 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         vm.expectRevert(InvalidInput.selector);
         vm.prank(MERCHANT);
         s.submitInvoice(FIRST, SECOND, SECOND, 0, 80, EVIDENCE, true, op);
+        op = _op();
+        vm.prank(VERIFIER);
+        p.confirmInvoiceCorrection(SECOND, bytes32(uint256(333)), EVIDENCE, op);
         _invoice(s, FIRST, bytes32(uint256(333)), SECOND, 0, 80, true, MERCHANT);
     }
 
     function testX19Y13WithinOrderAggregateButSeparateOrders() public {
-        DP23.Policy memory cfg = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Conditional,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.Conditional);
+        DP23.Policy memory cfg = _policy(
+            DP23.Mode.M3, DP23.ApprovalPolicy.Conditional, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.Conditional
+        );
         DPProtocolV23 dp = _deploy(DP23.Mode.M3, 100, cfg);
         _open(dp, FIRST, _terms(6, DP23.PaymentOrder.PerformFirst));
         _open(dp, SECOND, _terms(6, DP23.PaymentOrder.PerformFirst));
@@ -548,15 +629,19 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         bytes32 op = _op();
         vm.prank(MERCHANT);
         performance.registerMockEntitlement(DELIVERY, op);
-        DPSettlementV23.Submission memory sub = DPSettlementV23.Submission(FIRST, INVOICE, DELIVERY, 0, 80, EVIDENCE, true);
+        DPSettlementV23.Submission memory sub =
+            DPSettlementV23.Submission(FIRST, INVOICE, DELIVERY, 0, 80, EVIDENCE, true);
         op = _op();
         vm.prank(MERCHANT);
         d = s.submitConditionalExchangeInvoice(sub, op);
         op = _op();
         vm.expectRevert(InvalidState.selector);
         s.executeAtomicExchange(INVOICE, d, op);
-        require(!dp.operationUsed(op) && s.Q(FIRST) == 80 && performance.mockOwner(DELIVERY) == MERCHANT && _ledger(dp).P == 0,
-            "rollback exchange");
+        require(
+            !dp.operationUsed(op) && s.Q(FIRST) == 80 && performance.mockOwner(DELIVERY) == MERCHANT
+                && _ledger(dp).P == 0,
+            "rollback exchange"
+        );
         vm.expectRevert(InvalidState.selector);
         s.approveAndSettle(INVOICE, d, 80, op);
         require(s.getInvoice(INVOICE).approvedBy == address(0) && !dp.operationUsed(op), "atomic approval rejected");
@@ -564,13 +649,16 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         vm.expectRevert(InvalidState.selector);
         s.finalize(INVOICE, 80, _op());
         s.executeAtomicExchange(INVOICE, d, _op());
-        require(performance.mockConsumed(DELIVERY) && performance.mockOwner(DELIVERY) == address(dp) && s.Q(FIRST) == 0
-            && _ledger(dp).P == 80, "both effects");
+        require(
+            performance.mockConsumed(DELIVERY) && performance.mockOwner(DELIVERY) == address(dp) && s.Q(FIRST) == 0
+                && _ledger(dp).P == 80,
+            "both effects"
+        );
         vm.expectRevert(InvalidState.selector);
         s.executeAtomicExchange(INVOICE, d, _op());
     }
 
-    function testX20Y05AmendmentIsExclusiveAndBaseBound() public {
+    function testS03X20Y05AmendmentIsExclusiveAndBaseBound() public {
         DPProtocolV23 dp = _purchase(250, DP23.ApprovalPolicy.None);
         bytes32 base = _openEstimate(dp, 200);
         DPAmendmentV23 a = dp.amendments();
@@ -589,8 +677,11 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         require(dp.getOrder(FIRST).K == 200 && !dp.operationUsed(op), "old reservation");
         dp.vault().fundManual{value: 1}(_op());
         a.applyAmendment(FIRST, rev, op);
-        require(dp.getOrder(FIRST).K == 250 && dp.getOrder(FIRST).revision == 2 && _ledger(dp).Rc == 250
-            && dp.vault().grossInEpoch(9) == 250, "one revision and incremental gross");
+        require(
+            dp.getOrder(FIRST).K == 250 && dp.getOrder(FIRST).revision == 2 && _ledger(dp).Rc == 250
+                && dp.vault().grossInEpoch(9) == 250,
+            "one revision and incremental gross"
+        );
         vm.expectRevert(StaleTerms.selector);
         a.proposeAmendment(FIRST, 1, base, 240, EVIDENCE, 1100, _op());
     }
@@ -629,12 +720,15 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
 contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
     function _standard(uint256 balance) private returns (DPProtocolV23) {
         DP23.Mode mode = DP23.Mode.M3;
-        return _deploy(mode, balance, _policy(mode, DP23.ApprovalPolicy.None,
-            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None));
+        return _deploy(
+            mode, balance, _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None)
+        );
     }
 
     function _sell(uint256 amount, uint256 security, DP23.PaymentOrder payment, DP23.RevenueRoute route)
-        internal pure returns (DP23.Terms memory t)
+        internal
+        pure
+        returns (DP23.Terms memory t)
     {
         t = _terms(amount, payment);
         t.counterparty = BUYER;
@@ -644,7 +738,8 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
     }
 
     function _fundedOffer(DPProtocolV23 dp, bytes32 id, DP23.Terms memory t, uint256 escrow)
-        internal returns (bytes32 digest)
+        internal
+        returns (bytes32 digest)
     {
         digest = _propose(dp, id, t);
         _accept(dp, id, digest, BUYER);
@@ -693,7 +788,9 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         vault = dp.vault();
         _open(dp, FIRST, _terms(80, DP23.PaymentOrder.PerformFirst));
         vault.fundScheduleVault{value: 100}(_op());
-        vault.configureFundingPlan(DPVaultV23.Plan(DP23.FundingMode.BalanceTriggered, 900, 1800, 1, 40, 200, 30, 150), _op());
+        vault.configureFundingPlan(
+            DPVaultV23.Plan(DP23.FundingMode.BalanceTriggered, 900, 1800, 1, 40, 200, 30, 150), _op()
+        );
         require(vault.executeFunding(_op()) == 40, "threshold uses F, target uses B");
         DP23.Ledger memory a = _ledger(dp);
         require(a.B == 140 && a.Rc == 80 && a.V == 60 && vault.free() == 60, "triggered ledger");
@@ -702,7 +799,8 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
     function testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent() public {
         for (uint256 variant; variant < 3; ++variant) {
             DP23.Mode mode = DP23.Mode.M3;
-            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+            DP23.Policy memory cfg =
+                _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
             if (variant == 2) _limit(cfg, DP23.Cap.Balance, 550);
             DPProtocolV23 dp = _deploy(mode, 500, cfg);
             DP23.RevenueRoute route = variant == 1 ? DP23.RevenueRoute.PrincipalCredit : DP23.RevenueRoute.ReinvestDP;
@@ -722,10 +820,15 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
             p.completePerformance(FIRST, _op());
             uint256 reinvested = variant == 0 ? 80 : variant == 1 ? 0 : 50;
             DP23.Ledger memory a = _ledger(dp);
-            require(a.B == 500 + reinvested && a.E == 0 && a.Rc == 30 && a.P == 100 - reinvested && a.Y == reinvested,
-                "separate sources");
-            require(dp.getOrder(FIRST).priceState == DP23.PriceState.Closed
-                && dp.getOrder(FIRST).securityState == DP23.SecurityState.Open, "price closure retains security");
+            require(
+                a.B == 500 + reinvested && a.E == 0 && a.Rc == 30 && a.P == 100 - reinvested && a.Y == reinvested,
+                "separate sources"
+            );
+            require(
+                dp.getOrder(FIRST).priceState == DP23.PriceState.Closed
+                    && dp.getOrder(FIRST).securityState == DP23.SecurityState.Open,
+                "price closure retains security"
+            );
             vm.expectRevert(InvalidState.selector);
             p.closeOrder(FIRST, _op());
             op = _op();
@@ -749,12 +852,16 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         for (uint256 variant; variant < 4; ++variant) {
             vm.warp(900);
             DP23.Mode mode = DP23.Mode.M3;
-            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None,
-                DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None);
+            DP23.Policy memory cfg =
+                _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None);
             _limit(cfg, DP23.Cap.GrossEpoch, 30);
             DPProtocolV23 dp = _deploy(mode, 30, cfg);
-            bytes32 d = _fundedOffer(dp, FIRST, _sell(100, 30, DP23.PaymentOrder.PerformFirst, DP23.RevenueRoute.ReinvestDP),
-                variant == 0 ? 40 : 100);
+            bytes32 d = _fundedOffer(
+                dp,
+                FIRST,
+                _sell(100, 30, DP23.PaymentOrder.PerformFirst, DP23.RevenueRoute.ReinvestDP),
+                variant == 0 ? 40 : 100
+            );
             if (variant == 0) {
                 vm.expectRevert(Capacity.selector);
                 dp.prepare(FIRST, d, _op());
@@ -770,13 +877,16 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
             if (variant == 1) {
                 vm.warp(999);
                 dp.approveAndActivate(FIRST, d, _op());
-                require(_ledger(dp).Rc == 30 && _ledger(dp).E == 100 && dp.vault().grossInEpoch(9) == 30,
-                    "Sell activation uses prepared G only");
+                require(
+                    _ledger(dp).Rc == 30 && _ledger(dp).E == 100 && dp.vault().grossInEpoch(9) == 30,
+                    "Sell activation uses prepared G only"
+                );
                 vm.expectRevert(InvalidState.selector);
                 dp.cleanupPending(FIRST, _op());
             } else {
-                if (variant == 2) vm.warp(1000);
-                else {
+                if (variant == 2) {
+                    vm.warp(1000);
+                } else {
                     bytes32 op = _op();
                     vm.prank(BUYER);
                     dp.withdrawPendingAcceptance(FIRST, d, op);
@@ -784,8 +894,10 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
                 if (variant == 2) dp.cleanupPending(FIRST, _op());
                 vm.expectRevert(Deadline.selector);
                 dp.approveAndActivate(FIRST, d, _op());
-                require(_ledger(dp).B == 30 && _ledger(dp).E == 0 && _ledger(dp).Rp == 0 && _ledger(dp).P == 100,
-                    "refund and release only once");
+                require(
+                    _ledger(dp).B == 30 && _ledger(dp).E == 0 && _ledger(dp).Rp == 0 && _ledger(dp).P == 100,
+                    "refund and release only once"
+                );
                 require(dp.pendingOrders() == 0 && dp.pendingExposure() == 0, "capacity restored");
                 _claim(dp, 1, 100, BUYER);
             }
@@ -810,8 +922,10 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         a.depositAmendmentEscrow{value: 40}(FIRST, revision, op);
         vm.warp(1000);
         a.expireAmendment(FIRST, revision, _op());
-        require(dp.getOrder(FIRST).escrow == 200 && _ledger(dp).E == 200 && _ledger(dp).Rc == 30
-            && _ledger(dp).P == 40, "only extra escrow refunded");
+        require(
+            dp.getOrder(FIRST).escrow == 200 && _ledger(dp).E == 200 && _ledger(dp).Rc == 30 && _ledger(dp).P == 40,
+            "only extra escrow refunded"
+        );
         revision = a.proposeAmendment(FIRST, 1, base, 250, EVIDENCE, 1100, _op());
         op = _op();
         vm.prank(BUYER);
@@ -820,15 +934,19 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         vm.prank(BUYER);
         a.depositAmendmentEscrow{value: 50}(FIRST, revision, op);
         a.applyAmendment(FIRST, revision, _op());
-        require(dp.getOrder(FIRST).escrow == 250 && dp.getOrder(FIRST).revision == 2
-            && _ledger(dp).E == 250 && _ledger(dp).Rc == 30 && dp.vault().grossInEpoch(10) == 50, "extra exact escrow");
+        require(
+            dp.getOrder(FIRST).escrow == 250 && dp.getOrder(FIRST).revision == 2 && _ledger(dp).E == 250
+                && _ledger(dp).Rc == 30 && dp.vault().grossInEpoch(10) == 50,
+            "extra exact escrow"
+        );
     }
 
     function testX08Y10S09SellPayFirstRequiresActualPrincipalReceipt() public {
         for (uint256 variant; variant < 3; ++variant) {
             vm.warp(900);
             DP23.Mode mode = DP23.Mode.M3;
-            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+            DP23.Policy memory cfg =
+                _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
             if (variant == 0) _limit(cfg, DP23.Cap.Balance, 550);
             DPProtocolV23 dp = _deploy(mode, 500, cfg);
             DP23.RevenueRoute route = variant == 1 ? DP23.RevenueRoute.PrincipalCredit : DP23.RevenueRoute.ReinvestDP;
@@ -845,8 +963,9 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
                 require(!dp.paymentDelivered(FIRST), "credit alone");
                 vm.expectRevert(InvalidState.selector);
                 p.startPerformance(FIRST, 0, _op());
-                if (variant == 0) _claim(dp, 1, 50, address(this));
-                else {
+                if (variant == 0) {
+                    _claim(dp, 1, 50, address(this));
+                } else {
                     vm.warp(1500);
                     p.processPerformanceTimeout(FIRST, _op());
                     require(_ledger(dp).P == 100 && !dp.paymentDelivered(FIRST), "timeout retains price credit");
@@ -858,7 +977,7 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         }
     }
 
-    function testX14X22Y11RecoveryPreservesApprovalAndIndependentHolds() public {
+    function testL06X14Y11RecoveryPreservesApprovalAndIndependentHolds() public {
         DPProtocolV23 dp = _standard(100);
         DPGovernanceV23 g = dp.governance();
         DPVaultV23 v = dp.vault();
@@ -901,7 +1020,9 @@ contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
         vm.prank(SUCCESSOR);
         v.withdrawFree(1, payable(SUCCESSOR), op);
         s.finalize(INVOICE, 50, _op());
-        require(s.getInvoice(INVOICE).approvedBy == address(this) && _ledger(dp).P == 50, "old lawful approval persists");
+        require(
+            s.getInvoice(INVOICE).approvedBy == address(this) && _ledger(dp).P == 50, "old lawful approval persists"
+        );
         _claim(dp, 1, 50, MERCHANT);
     }
 
