@@ -1788,7 +1788,8 @@ contract DPGovernanceV23 {
 
     function _reservedRole(address who) private view returns (bool) {
         return who == address(0) || who == address(this) || who == address(protocol) || who == controller
-            || who == legalAuthority || who == clearanceAuthority || who == recoveryAuthority;
+            || who == legalAuthority || who == clearanceAuthority || who == recoveryAuthority
+            || who == recovery.candidate;
     }
 
     function _enabled(uint16 enabledCaps, DP23.Cap key) private pure returns (bool) {
@@ -2436,6 +2437,7 @@ contract DPPerformanceV23 {
 
     function bookExchange(bytes32 id, bytes32 invoice, bytes32 entitlement) external onlySettlement {
         DP23.Order memory o = _active(id);
+        if (performance[id] >= DP23.PerformanceState.Completed) revert InvalidState();
         if (
             exchangeInvoice[entitlement] != 0 || mockConsumed[entitlement]
                 || mockOwner[entitlement] != _exchangeGiver(o)
@@ -2457,7 +2459,7 @@ contract DPPerformanceV23 {
         if (
             expected != entitlement || exchangeInvoice[entitlement] != invoice || mockConsumed[entitlement]
                 || mockOwner[entitlement] != _exchangeGiver(o) || block.timestamp >= performBy
-                || performanceDisputedAt[id] != 0
+                || performanceDisputedAt[id] != 0 || performance[id] >= DP23.PerformanceState.Completed
                 || (stage != 0 && verifiedStages[id] & (uint16(1) << (stage - 1)) == 0)
         ) {
             revert InvalidState();
