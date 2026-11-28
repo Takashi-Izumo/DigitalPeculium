@@ -1,0 +1,985 @@
+{
+  "testedCommit": "a062ea30f1c2a072f64d8e0bc57865102ce4a1e6",
+  "sourceSha256": "5fd9a1774568e45cf730e6223dcf343096f05fa309b594db72c3e1f8fe5186a8",
+  "toolchain": {
+    "foundry": "1.5.1",
+    "solc": "0.8.24+commit.e11b9ed9",
+    "evm": "shanghai",
+    "viaIR": true,
+    "optimizerRuns": 1,
+    "fuzzSeed": "0x42",
+    "invariantRuns": 128,
+    "invariantDepth": 64
+  },
+  "foundry": {
+    "passed": 68,
+    "failed": 0,
+    "skipped": 0,
+    "legacyPassed": 28,
+    "v23Passed": 40,
+    "v23FuzzCases": 256,
+    "v23RandomizedHandlerCalls": 8192,
+    "v23UnexpectedHandlerReverts": 0
+  },
+  "approvalMatrix": {
+    "configurationIds": [
+      "AP01",
+      "AP02",
+      "AP03",
+      "AP04",
+      "AP05",
+      "AP06",
+      "AP07",
+      "AP08",
+      "AP09",
+      "AP10",
+      "AP11",
+      "AP12",
+      "AP13",
+      "AP14",
+      "AP15",
+      "AP16",
+      "AP17",
+      "AP18",
+      "AP19",
+      "AP20",
+      "AP21",
+      "AP22",
+      "AP23",
+      "AP24",
+      "AP25",
+      "AP26",
+      "AP27"
+    ],
+    "directionsPerConfiguration": 2,
+    "successfulOrderExecutions": 216,
+    "directionTimeoutFixtures": 54,
+    "activationExpiryRuns": 36,
+    "settlementReviewRuns": 36
+  },
+  "compatibilityMatrix": {
+    "classificationRows": 7776,
+    "eligible": 2208,
+    "rejected": 5568,
+    "matchingInputRows": 7776,
+    "mappedEndToEndIds": [
+      "CM05266",
+      "CM05275",
+      "CM05284",
+      "CM05293",
+      "CM05302",
+      "CM05311",
+      "CM05320",
+      "CM05329",
+      "CM05338",
+      "CM05914",
+      "CM05923",
+      "CM05932",
+      "CM05941",
+      "CM05950",
+      "CM05959",
+      "CM05968",
+      "CM05977",
+      "CM05986"
+    ],
+    "eligibleRowsWithoutDirectMatrixReplay": 2190,
+    "classificationOnly": "Invalid rows were rejected by the baseline classifier, a test-only component. The protocol has separate runtime checks."
+  },
+  "coverageCounts": {
+    "focusedCaseIdsWithPassedAssertions": 110,
+    "representative": 86,
+    "partial": 24
+  },
+  "acceptanceCases": {
+    "F01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF01C04C05X09CompareDeferredShortfallAndActualDelivery"
+      ]
+    },
+    "F02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ]
+    },
+    "F03": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ]
+    },
+    "F04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ]
+    },
+    "F05": {
+      "status": "partial",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ],
+      "unexecutedVariant": "A plan total limit and partial funding ran. Dedicated fixtures exhausting each budget and vault cap were excluded."
+    },
+    "F06": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ]
+    },
+    "F07": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF07F11F12S13S15ForcedCashAndClaimRollback"
+      ]
+    },
+    "F08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "F09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "F10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "F11": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF07F11F12S13S15ForcedCashAndClaimRollback"
+      ]
+    },
+    "F12": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF07F11F12S13S15ForcedCashAndClaimRollback"
+      ]
+    },
+    "A01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA01A02A03X01Y03ExplicitActivationUsesOwnBacking"
+      ]
+    },
+    "A02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA01A02A03X01Y03ExplicitActivationUsesOwnBacking"
+      ]
+    },
+    "A03": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA01A02A03X01Y03ExplicitActivationUsesOwnBacking"
+      ]
+    },
+    "A04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ]
+    },
+    "A05": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ],
+      "unexecutedVariant": "The negative start flow was executed. Separate early report and invoice calls were excluded."
+    },
+    "A06": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA06A10L04X06X07HoldAndReviewAreSeparate"
+      ]
+    },
+    "A07": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA07X03TriggeredConditionalCannotUseNotice"
+      ]
+    },
+    "A08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA08A09Y01Y02OptOutFiniteWindow"
+      ]
+    },
+    "A09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA08A09Y01Y02OptOutFiniteWindow",
+        "testY01Y02A09OptOutInvalidationAndCompetingActions"
+      ]
+    },
+    "A10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA06A10L04X06X07HoldAndReviewAreSeparate"
+      ]
+    },
+    "A11": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA11A12A13A14A15StaleRevisionsReplayAndDomains"
+      ]
+    },
+    "A12": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA11A12A13A14A15StaleRevisionsReplayAndDomains"
+      ]
+    },
+    "A13": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA11A12A13A14A15StaleRevisionsReplayAndDomains"
+      ],
+      "unexecutedVariant": "Authorization, deadline and domain tests ran. The entire invalid-input list was not crossed."
+    },
+    "A14": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA11A12A13A14A15StaleRevisionsReplayAndDomains"
+      ],
+      "unexecutedVariant": "Wrong canonical digests and stale policies ran. Independent changes to every field were not crossed."
+    },
+    "A15": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA11A12A13A14A15StaleRevisionsReplayAndDomains"
+      ]
+    },
+    "A16": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA16A17X16CompetingReservationsAndPendingBounds"
+      ]
+    },
+    "A17": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA16A17X16CompetingReservationsAndPendingBounds"
+      ]
+    },
+    "A18": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA18A19X12Y09PendingEscrowRefundCompetesWithActivation"
+      ]
+    },
+    "A19": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA18A19X12Y09PendingEscrowRefundCompetesWithActivation"
+      ]
+    },
+    "A20": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ]
+    },
+    "S01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS01S02SettledEstimateAndAgreedRemainder"
+      ]
+    },
+    "S02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS01S02SettledEstimateAndAgreedRemainder"
+      ]
+    },
+    "S03": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS03X20Y05AmendmentIsExclusiveAndBaseBound"
+      ]
+    },
+    "S04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS04Y12MilestonesAndClosureWithLiveQ"
+      ]
+    },
+    "S05": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS05S06S07C11SettlementOptOutNoticeAndReview"
+      ]
+    },
+    "S06": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS05S06S07C11SettlementOptOutNoticeAndReview"
+      ]
+    },
+    "S07": {
+      "status": "partial",
+      "passedFunctions": [
+        "testS05S06S07C11SettlementOptOutNoticeAndReview"
+      ],
+      "unexecutedVariant": "Notice absent and controller dispute ran. A dedicated held OptOut invoice fixture was excluded."
+    },
+    "S08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS08ApprovalAndEvidenceCannotBeReplayedAcrossInvoices"
+      ]
+    },
+    "S09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX08Y10S09SellPayFirstRequiresActualPrincipalReceipt"
+      ]
+    },
+    "S10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ]
+    },
+    "S11": {
+      "status": "partial",
+      "passedFunctions": [
+        "testS11S14L09IndependentTerminationAndZeroFinalIntent"
+      ],
+      "unexecutedVariant": "A verified unused PayFirst price close and the missing-consent failure ran. The fixture contained no live invoice."
+    },
+    "S12": {
+      "status": "representative",
+      "passedFunctions": [
+        "testY04X13S12AtomicExchangeIsOnlyAllocationPath"
+      ]
+    },
+    "S13": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF07F11F12S13S15ForcedCashAndClaimRollback"
+      ]
+    },
+    "S14": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS11S14L09IndependentTerminationAndZeroFinalIntent"
+      ]
+    },
+    "S15": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF07F11F12S13S15ForcedCashAndClaimRollback"
+      ]
+    },
+    "S16": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "S17": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ]
+    },
+    "S18": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ]
+    },
+    "L01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ]
+    },
+    "L02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ]
+    },
+    "L03": {
+      "status": "partial",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ],
+      "unexecutedVariant": "Unauthorized resolution ran. A dedicated oversized arbiter allocation was excluded."
+    },
+    "L04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA06A10L04X06X07HoldAndReviewAreSeparate"
+      ]
+    },
+    "L05": {
+      "status": "partial",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ],
+      "unexecutedVariant": "Unauthorized hold setting and recovery proposal ran. A dedicated unauthorized clearance was excluded."
+    },
+    "L06": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL06X14Y11RecoveryPreservesApprovalAndIndependentHolds"
+      ]
+    },
+    "L07": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ]
+    },
+    "L08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ]
+    },
+    "L09": {
+      "status": "partial",
+      "passedFunctions": [
+        "testS11S14L09IndependentTerminationAndZeroFinalIntent"
+      ],
+      "unexecutedVariant": "Retention over a missed payment deadline ran. A separate simulation of both unavailable resolver keys was excluded."
+    },
+    "L10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ]
+    },
+    "L11": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ]
+    },
+    "C01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC01C02C03C08ImmediateSixModes"
+      ]
+    },
+    "C02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC01C02C03C08ImmediateSixModes"
+      ]
+    },
+    "C03": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC01C02C03C08ImmediateSixModes"
+      ]
+    },
+    "C04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF01C04C05X09CompareDeferredShortfallAndActualDelivery"
+      ]
+    },
+    "C05": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF01C04C05X09CompareDeferredShortfallAndActualDelivery"
+      ]
+    },
+    "C06": {
+      "status": "partial",
+      "passedFunctions": [
+        "invariantX24C06C12IndependentLedgersAndProtectedEquivalence"
+      ],
+      "unexecutedVariant": "Randomized matched admission, claim, dispute and expiry ran. Identical amendments were not replayed in both modes."
+    },
+    "C07": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC07C09EqualFixedCapacityAndRefillEffect"
+      ]
+    },
+    "C08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC01C02C03C08ImmediateSixModes"
+      ]
+    },
+    "C09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC07C09EqualFixedCapacityAndRefillEffect"
+      ]
+    },
+    "C10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testC10MatchedActivationExpiryOptOutAndReview"
+      ]
+    },
+    "C11": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS05S06S07C11SettlementOptOutNoticeAndReview"
+      ]
+    },
+    "C12": {
+      "status": "representative",
+      "passedFunctions": [
+        "invariantX24C06C12IndependentLedgersAndProtectedEquivalence"
+      ]
+    },
+    "X01": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA01A02A03X01Y03ExplicitActivationUsesOwnBacking",
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold"
+      ],
+      "unexecutedVariant": "Explicit t-1 and the exact deadline in both success and failure paths ran. A separate t+1 fixture was excluded."
+    },
+    "X02": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX02CanonicalPrincipalRulesCannotBeChangedByAgent"
+      ]
+    },
+    "X03": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA07X03TriggeredConditionalCannotUseNotice"
+      ],
+      "unexecutedVariant": "Triggered Conditional, invalid Required with Auto, and None with timely OptOut ran. A separate untriggered Conditional OptOut fixture was excluded."
+    },
+    "X04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX04X05TwoInvoiceCapacityAndCancellation"
+      ]
+    },
+    "X05": {
+      "status": "partial",
+      "passedFunctions": [
+        "testX04X05TwoInvoiceCapacityAndCancellation"
+      ],
+      "unexecutedVariant": "Correction, uniqueness and partial allocation ran. Independent permutations of simultaneous final intents were excluded."
+    },
+    "X06": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold",
+        "testA06A10L04X06X07HoldAndReviewAreSeparate"
+      ],
+      "unexecutedVariant": "Bare claim and effective hold ran for Buy. The same allegation sequence with buyer E was excluded."
+    },
+    "X07": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA04A05A20L10S18X01X06X07PreActivationClaimDoesNotHold",
+        "testA06A10L04X06X07HoldAndReviewAreSeparate"
+      ],
+      "unexecutedVariant": "Pre-activation performance and ordinary order paths were checked. A dedicated payment attempt by the reviewer on each preserved state was excluded."
+    },
+    "X08": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX08Y10S09SellPayFirstRequiresActualPrincipalReceipt"
+      ]
+    },
+    "X09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF01C04C05X09CompareDeferredShortfallAndActualDelivery"
+      ]
+    },
+    "X10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "X11": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF02F03F04F05F06X11FixedEpochAndScheduledFunding"
+      ]
+    },
+    "X12": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA18A19X12Y09PendingEscrowRefundCompetesWithActivation",
+        "testX12Y05SellAmendmentExtraEscrowIsRevisionScoped"
+      ]
+    },
+    "X13": {
+      "status": "representative",
+      "passedFunctions": [
+        "testY04X13S12AtomicExchangeIsOnlyAllocationPath"
+      ]
+    },
+    "X14": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit",
+        "testL06X14Y11RecoveryPreservesApprovalAndIndependentHolds"
+      ]
+    },
+    "X15": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX15X23LotHoldsDoNotBlockOtherCreditsOrReservedAllocations"
+      ]
+    },
+    "X16": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA16A17X16CompetingReservationsAndPendingBounds"
+      ],
+      "unexecutedVariant": "Competing orders, exhausted Buy cash/commitment and valid cleanup ran. Every pending-cap axis was not exhausted independently."
+    },
+    "X17": {
+      "status": "representative",
+      "passedFunctions": [
+        "testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent"
+      ]
+    },
+    "X18": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ]
+    },
+    "X19": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX19Y13WithinOrderAggregateButSeparateOrders"
+      ]
+    },
+    "X20": {
+      "status": "partial",
+      "passedFunctions": [
+        "testS03X20Y05AmendmentIsExclusiveAndBaseBound"
+      ],
+      "unexecutedVariant": "Missing assent, shortfall, stale base and valid price increase ran. The fixture had no prior open invoice during the increase."
+    },
+    "X21": {
+      "status": "representative",
+      "passedFunctions": [
+        "testY08X21DeadlineOrderingAndLateEvidence"
+      ]
+    },
+    "X22": {
+      "status": "partial",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit"
+      ],
+      "unexecutedVariant": "Cancellation, stale digest, early execution and successful recovery ran. Candidate withdrawal and reacceptance were excluded."
+    },
+    "X23": {
+      "status": "partial",
+      "passedFunctions": [
+        "testX15X23LotHoldsDoNotBlockOtherCreditsOrReservedAllocations"
+      ],
+      "unexecutedVariant": "FreeDP hold and two independent lot holds ran. The exact simultaneous Order/FreeDP clearance sequence was excluded."
+    },
+    "X24": {
+      "status": "partial",
+      "passedFunctions": [
+        "invariantX24C06C12IndependentLedgersAndProtectedEquivalence"
+      ],
+      "unexecutedVariant": "Normal deployment and matched ledger sequences ran. Matched amendments were excluded from the stateful sequence."
+    },
+    "Y01": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA08A09Y01Y02OptOutFiniteWindow",
+        "testY01Y02A09OptOutInvalidationAndCompetingActions"
+      ]
+    },
+    "Y02": {
+      "status": "partial",
+      "passedFunctions": [
+        "testA08A09Y01Y02OptOutFiniteWindow",
+        "testY01Y02A09OptOutInvalidationAndCompetingActions"
+      ],
+      "unexecutedVariant": "Both zero-length Buy activation windows were denied. The exact invalid window combined with partial Sell E was excluded."
+    },
+    "Y03": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA01A02A03X01Y03ExplicitActivationUsesOwnBacking"
+      ]
+    },
+    "Y04": {
+      "status": "representative",
+      "passedFunctions": [
+        "testY04OptOutExchangeIntervalAndExpiredExchangeReview",
+        "testY04X13S12AtomicExchangeIsOnlyAllocationPath"
+      ]
+    },
+    "Y05": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS03X20Y05AmendmentIsExclusiveAndBaseBound",
+        "testX12Y05SellAmendmentExtraEscrowIsRevisionScoped"
+      ]
+    },
+    "Y06": {
+      "status": "partial",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ],
+      "unexecutedVariant": "Late rejection preserved an 80 wei approved invoice. The 150 wei quantity was exercised in the reverse-order fixture."
+    },
+    "Y07": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL01L02L03L11Y06Y07X18DisputeAfterApprovalAndPartialPayment"
+      ]
+    },
+    "Y08": {
+      "status": "partial",
+      "passedFunctions": [
+        "testY08X21DeadlineOrderingAndLateEvidence"
+      ],
+      "unexecutedVariant": "Absolute ordering, relative start at submission, late evidence and an expired exchange ran. Every PayFirst upper-bound variant was not crossed."
+    },
+    "Y09": {
+      "status": "representative",
+      "passedFunctions": [
+        "testA18A19X12Y09PendingEscrowRefundCompetesWithActivation"
+      ]
+    },
+    "Y10": {
+      "status": "representative",
+      "passedFunctions": [
+        "testL05L07L08X14X22Y10S10S17SuccessorClaimsPrincipalCredit",
+        "testX08Y10S09SellPayFirstRequiresActualPrincipalReceipt"
+      ]
+    },
+    "Y11": {
+      "status": "partial",
+      "passedFunctions": [
+        "testL06X14Y11RecoveryPreservesApprovalAndIndependentHolds"
+      ],
+      "unexecutedVariant": "Recovery waiting with and without FreeDP and FundingVault holds ran. The same scenario with a NewBusiness hold was excluded."
+    },
+    "Y12": {
+      "status": "representative",
+      "passedFunctions": [
+        "testS04Y12MilestonesAndClosureWithLiveQ"
+      ]
+    },
+    "Y13": {
+      "status": "representative",
+      "passedFunctions": [
+        "testX19Y13WithinOrderAggregateButSeparateOrders"
+      ]
+    }
+  },
+  "audit": {
+    "P0-01": {
+      "linkedCases": [
+        "X01",
+        "Y03"
+      ],
+      "status": "partial"
+    },
+    "P0-02": {
+      "linkedCases": [
+        "X02",
+        "X03",
+        "X19"
+      ],
+      "status": "partial"
+    },
+    "P0-03": {
+      "linkedCases": [
+        "X04",
+        "X05",
+        "Y12"
+      ],
+      "status": "partial"
+    },
+    "P0-04": {
+      "linkedCases": [
+        "X06",
+        "X07"
+      ],
+      "status": "partial"
+    },
+    "P0-05": {
+      "linkedCases": [
+        "X08",
+        "Y10"
+      ],
+      "status": "represented"
+    },
+    "P0-06": {
+      "linkedCases": [
+        "X09",
+        "C04",
+        "C05"
+      ],
+      "status": "represented"
+    },
+    "P0-07": {
+      "linkedCases": [
+        "X10",
+        "X17",
+        "Y12"
+      ],
+      "status": "represented"
+    },
+    "P1-01": {
+      "linkedCases": [
+        "F02",
+        "F04",
+        "X11"
+      ],
+      "status": "represented"
+    },
+    "P1-02": {
+      "linkedCases": [
+        "X12",
+        "Y09"
+      ],
+      "status": "represented"
+    },
+    "P1-03": {
+      "linkedCases": [
+        "S04",
+        "X13",
+        "Y04"
+      ],
+      "status": "represented"
+    },
+    "P1-04": {
+      "linkedCases": [
+        "X18",
+        "X21",
+        "Y08"
+      ],
+      "status": "partial"
+    },
+    "P1-05": {
+      "linkedCases": [
+        "X14",
+        "X22",
+        "Y11"
+      ],
+      "status": "partial"
+    },
+    "P1-06": {
+      "linkedCases": [
+        "X15",
+        "X23"
+      ],
+      "status": "partial"
+    },
+    "P1-07": {
+      "linkedCases": [
+        "X16"
+      ],
+      "status": "partial"
+    },
+    "P1-08": {
+      "linkedCases": [
+        "X20",
+        "Y05"
+      ],
+      "status": "partial"
+    },
+    "P1-09": {
+      "linkedCases": [
+        "X03",
+        "X24"
+      ],
+      "status": "partial"
+    },
+    "P1-10": {
+      "linkedCases": [
+        "X24"
+      ],
+      "status": "partial"
+    },
+    "R0-01": {
+      "linkedCases": [
+        "Y01",
+        "Y02"
+      ],
+      "status": "partial"
+    },
+    "R0-02": {
+      "linkedCases": [
+        "Y04"
+      ],
+      "status": "represented"
+    },
+    "R0-03": {
+      "linkedCases": [
+        "Y05"
+      ],
+      "status": "represented"
+    },
+    "R0-04": {
+      "linkedCases": [
+        "Y06",
+        "Y07"
+      ],
+      "status": "partial"
+    },
+    "R1-01": {
+      "linkedCases": [
+        "Y03"
+      ],
+      "status": "represented"
+    },
+    "R1-02": {
+      "linkedCases": [
+        "Y08"
+      ],
+      "status": "partial"
+    },
+    "R1-03": {
+      "linkedCases": [
+        "Y09"
+      ],
+      "status": "represented"
+    },
+    "R1-04": {
+      "linkedCases": [
+        "Y10"
+      ],
+      "status": "represented"
+    },
+    "R1-05": {
+      "linkedCases": [
+        "Y11"
+      ],
+      "status": "partial"
+    },
+    "R1-06": {
+      "linkedCases": [
+        "Y12"
+      ],
+      "status": "represented"
+    },
+    "R1-07": {
+      "linkedCases": [
+        "Y13"
+      ],
+      "status": "represented"
+    }
+  }
+}

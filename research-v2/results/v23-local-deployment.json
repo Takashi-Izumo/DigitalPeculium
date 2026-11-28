@@ -1,0 +1,41 @@
+{
+  "testedCommit": "a062ea30f1c2a072f64d8e0bc57865102ce4a1e6",
+  "evm": "Anvil Shanghai",
+  "blockGasLimit": 30000000,
+  "runtimeBytes": {
+    "DPVaultFactoryV23": 16275,
+    "DPSettlementFactoryV23": 23967,
+    "DPPerformanceFactoryV23": 22228,
+    "DPAmendmentFactoryV23": 12528,
+    "DPGovernanceFactoryV23": 24466,
+    "DPProtocolV23": 24183,
+    "DPVaultV23": 15569,
+    "DPGovernanceV23": 23106,
+    "DPSettlementV23": 23199,
+    "DPPerformanceV23": 21467,
+    "DPAmendmentV23": 11995
+  },
+  "gasUsed": {
+    "DPVaultFactoryV23": 3556113,
+    "DPSettlementFactoryV23": 5214062,
+    "DPPerformanceFactoryV23": 4838357,
+    "DPAmendmentFactoryV23": 2752421,
+    "DPGovernanceFactoryV23": 5322778,
+    "DPProtocolV23": 24633223,
+    "configureMandate": 537260,
+    "setMerchant": 140960,
+    "setPurpose": 140459,
+    "fundManual": 272092,
+    "propose": 467026,
+    "acceptTerms": 92362,
+    "executeImmediate": 512973,
+    "claim": 198310
+  },
+  "sample": {
+    "mode": "M3",
+    "openingWei": 100,
+    "admittedWei": 8,
+    "deliveredWei": 8,
+    "vaultWei": 92
+  }
+}
