@@ -6,6 +6,8 @@ auto_detect_solc = false
 evm_version = "shanghai"
 optimizer = true
 optimizer_runs = 200
+additional_compiler_profiles = [{ name = "v23", via_ir = true, optimizer_runs = 1 }]
+compilation_restrictions = [{ paths = "src/DPProtocolV23.sol", via_ir = true, optimizer_runs = 1 }]
 
 [profile.default.fuzz]
 runs = 256
