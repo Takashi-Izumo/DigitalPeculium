@@ -38,12 +38,13 @@ Use Foundry 1.5.1 (commit `b0a9dd9ceda36f63e2326ce530c10e6916f4b8a2`), including
 forge build
 forge build --sizes --skip test
 forge test -vvv
+forge test --match-contract 'DPProtocol(Final|Priority)V23Test' -vvv
 forge test --match-contract 'PhaseD(ApprovalMatrix|MatrixValidator)' -vvvv
 forge test --match-contract PhaseDProtocolInvariantTest --fuzz-seed 0x42 -vvv
 python3 script/deploy_v23_local.py
 ```
 
-The local deployment script starts its own loopback-only Shanghai Anvil process, publishes five factories and the protocol, and checks contract code sizes, custody and an 8 wei transfer. It reports transaction gas and closes the process. All state in that run belongs to synthetic VM accounts. Native ETH is a fixed-unit research asset.
+The local deployment script starts its own loopback-only Shanghai Anvil process, deploys six factories and the protocol with the agreed-schedule profile, and checks deployed code sizes, constructor input sizes, custody and an 8 wei transfer. It reports transaction gas and closes the process. All state in that run belongs to synthetic VM accounts. Native ETH is a fixed-unit research asset.
 
 | Document | Contents |
 |---|---|
@@ -54,3 +55,5 @@ The local deployment script starts its own loopback-only Shanghai Anvil process,
 | [RESULTS_V23.md](RESULTS_V23.md) | Measured outcomes, coverage and commands |
 | [results/v23-coverage.json](results/v23-coverage.json) | Test-to-case and 28-item traceability |
 | [results/v23-local-deployment.json](results/v23-local-deployment.json) | Local deploy sizes, gas and receipt evidence |
+| [results/v23-final-coverage.json](results/v23-final-coverage.json) | Final clarification tests, comparison scope and tested commit |
+| [results/v23-final-local-deployment.json](results/v23-final-local-deployment.json) | Final Shanghai deployment and transfer measurements |

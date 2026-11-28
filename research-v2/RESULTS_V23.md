@@ -89,3 +89,22 @@ This run used local commit `3cd50696d7dcb8106717ceb7decc7ab3aed7cd40`, based on 
 | DPPerformanceV23 | 21,560 | 22,096 | 3,016 |
 
 R-B, R-D and R-E remain open in this follow-up.
+
+## Final clarification follow-up
+
+On 28 November 2026 (JST), the source archive of commit `d67deac01e561acc0a295e77aee8b2b9e660c234` was extracted into a clean directory and tested. It is based on `c9f7e88689d8c446d4549dada43051a174fd3d32`, the merge containing R-A and R-C. The run used Solidity `0.8.24+commit.e11b9ed9.Linux.g++`, Foundry 1.5.1 (`b0a9dd9ceda36f63e2326ce530c10e6916f4b8a2`) and Shanghai. V2.3 used via IR and optimizer runs 1.
+
+| Verification | Observed result |
+|---|---|
+| Full Foundry suite | 94 passed across 15 suites, zero failed and zero skipped. This includes all 72 earlier tests and 22 new tests. |
+| Priority and final regressions | Both R-A tests and both R-C tests passed. Passing tests cover every required R-B, R-D and R-E case. |
+| Six-model comparison | The fixed immediate-payment experiment passed for all six models with the same allocations reported above. |
+| Approval experiment | All 27 configurations ran in both directions. Traces confirmed 216 successful payment-and-delivery workflows and 54 directional timeout fixtures. |
+| Compatibility experiment | The 7,776 classification outcomes matched the supplied grid row by row. Of 2,208 eligible rows, 18 have a mapped legacy operational replay. The other 2,190 eligible rows were not replayed as factorial rows. |
+| Stateful invariants | Legacy V2 and V2.3 each ran 128 sequences at depth 64, with 8,192 handler calls per suite and zero unexpected handler reverts. Both suites also ran their 256-input fuzz tests. |
+
+The dispute tests observed intact prior credit, preserved committed backing, order isolation and arbiter-only disposition of both invoiced and uninvoiced price. The milestone tests observed independent partial invoicing, authenticated completion below the cap and a full next-stage window. The timing tests observed independent execution after late approval, full PayFirst receipt after a delayed claim, warranty from final-stage completion and review without release after active expiry. These are targeted executions. The matrix reproduces the historical calendar profile, and exhaustive operational combinations of the timed profile remain unexecuted. [Final test and coverage record](results/v23-final-coverage.json)
+
+The agreed-schedule M3 fixture deployed six factories, the protocol, six bound modules and three fixed action contracts on ordinary Anvil Shanghai. The largest runtime was the protocol at 23,726 bytes. The largest initcode was the settlement factory at 32,301 bytes. Both fall within the respective 24,576-byte and 49,152-byte limits. The protocol constructor used 28,183,598 gas against a 30,000,000 block limit. The escrow-free Buy delivered 8 wei from a 100 wei opening pool, leaving 92 wei. The earlier Anvil script's mode argument `3` selected M2 despite the historical report's M3 label. This run passed `4` and checked the deployed M3 value directly. [Final deployment and size record](results/v23-final-local-deployment.json)
+
+Only synthetic local transactions were executed. The updated Remix steps are documented for manual reproduction. The Remix UI and real-world delivery were unexecuted. [Manual reproduction](REMIX_V23.md)
