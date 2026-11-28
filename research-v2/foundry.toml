@@ -1,0 +1,17 @@
+[profile.default]
+src = "src"
+test = "test"
+solc = "0.8.24"
+auto_detect_solc = false
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+
+[profile.default.fuzz]
+runs = 256
+seed = "0x42"
+
+[profile.default.invariant]
+runs = 128
+depth = 64
+fail_on_revert = true
