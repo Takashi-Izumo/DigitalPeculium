@@ -71,3 +71,21 @@ For the paired tests, table cells are observed allocations in wei. All nonzero a
 - **Acceptance checks.** All 110 named case IDs, including X01–X24 and Y01–Y13, have passing targeted assertions. 86 are labelled representative and 24 partial with the missing variants stated. This is grouped assertion coverage. It does not certify every acceptance variant or technical or legal production readiness. The JSON links actual test functions to all 28 audit IDs and identifies partial coverage. [Acceptance and audit coverage](results/v23-coverage.json)
 
 Implementation limits are recorded in the design, notably fixed milestone plans, the allowed PayFirst path, and outstanding bilateral and noninvoiced resolution variants. The measurable safeguards are operational and apply under the stated assumptions. [Design and remaining differences](DESIGN_V23.md)
+
+## Priority audit follow-up
+
+This run used local commit `3cd50696d7dcb8106717ceb7decc7ab3aed7cd40`, based on `c3591d1f85d581a957e50a024737428bee9ffd6f`, with the same compiler, Foundry version and Shanghai settings. The preceding measurements and matrix manifest describe their original tested commit.
+
+- **R-A.** Two tests cover the pending nomination from both acceptance states, attempts to bind the nominee to incompatible roles, cancellation, and the outcome when participation precedes nomination. Existing order terms, buyer escrow, security, merchant credits and an independent hold survived recovery. A clean-scope withdrawal and a third-party order remained available before recovery.
+- **R-C.** Two tests cover termination before an approved exchange and after a completed stage. The first case rejects both an old exchange and a fresh booking and allows giver cancellation. The second preserves the earlier credit and sends the unfinished invoice to review under the existing timeout. An attempted standalone price award fails, while the authorized release preserves prior credits.
+- `forge test --match-contract DPProtocolPriorityV23Test -vvv` passed all four focused tests. `forge test -vvv` passed **72 tests across 14 suites**. The stateful V2.3 comparison again ran 8,192 handler calls with zero unexpected reverts.
+- `forge build --sizes --skip test` and `python3 script/deploy_v23_local.py` verified all deployment sizes and the 8 wei transfer. The protocol constructor used 24,656,082 gas under the 30,000,000 block gas limit. The runtime and initcode sizes that changed are shown below.
+
+| Contract | Runtime bytes | Initcode bytes | Remaining runtime bytes |
+|---|---:|---:|---:|
+| DPGovernanceFactoryV23 | 24,487 | 24,514 | 89 |
+| DPGovernanceV23 | 23,127 | 24,126 | 1,449 |
+| DPPerformanceFactoryV23 | 22,321 | 22,348 | 2,255 |
+| DPPerformanceV23 | 21,560 | 22,096 | 3,016 |
+
+R-B, R-D and R-E remain open in this follow-up.
