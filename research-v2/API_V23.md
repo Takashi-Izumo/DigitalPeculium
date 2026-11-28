@@ -59,8 +59,8 @@ After activation, use separate price, performance, security and invoice getters 
 | `pauseNewBusiness(stop,op)` | Controller, or designated legal authority for stopping. Existing orders and lots remain. |
 | `setLegalHold(id,scope,target,reason,op)` | Legal authority. Order and invoice targets are their IDs. CreditLot target is the lot number cast to bytes32. Global scopes use zero. |
 | `clearLegalHold(id,reason,op)` | Original setter or alternate clearance authority. Clears only the named hold. |
-| `proposeControllerRecovery(candidate,evidence,op)` | Recovery authority. Returns nonce-bound digest for a distinct eligible candidate. |
-| `acceptControllerRecovery(digest,accept,op)` | Candidate. Records or withdraws acceptance. |
+| `proposeControllerRecovery(candidate,evidence,op)` | Recovery authority. Returns a nonce-bound digest for a distinct eligible candidate. The pending nomination reserves the candidate for recovery and excludes conflicting participant roles until cancellation or execution. |
+| `acceptControllerRecovery(digest,accept,op)` | Candidate. Records or withdraws acceptance. Withdrawing acceptance leaves the nomination pending. |
 | `cancelControllerRecovery(digest,op)`, `executeControllerRecovery(digest,op)` | Recovery authority cancels. Anyone may execute after valid acceptance and delay. |
 | `assignExistingPerformer(id,actor,evidence,op)` | Current controller. Existing Sell performer assignment without changing terms. |
 | `fundManual(op)`, `fundScheduleVault(op)` | Controller, payable. Increase B or V respectively. Caps apply to the appropriate gross counter. |
@@ -98,7 +98,7 @@ After activation, use separate price, performance, security and invoice getters 
 | `confirmInvoiceCorrection(deliverable,replacement,evidence,op)` | Same verification authority. Records replacement-specific approval of evidence after invoice cancellation. |
 | `submitInvoice(id,invoiceId,deliverable,stage,amount,evidence,finalInvoice,op)` | Giver, in scope and before invoice cutoff. A PayFirst or zero final invoice uses a zero delivery ID. Returns digest. |
 | `registerMockEntitlement(id,op)` | Mock owner, optionally the controller for an asset attributed to the protocol. |
-| `submitConditionalExchangeInvoice(submission,op)`, `executeAtomicExchange(id,digest,op)` | Giver submits the agreed stage and entitlement. Anyone may execute after the full gate checks. Gives delivery and allocation in the same transaction. |
+| `submitConditionalExchangeInvoice(submission,op)`, `executeAtomicExchange(id,digest,op)` | Giver submits the agreed stage and entitlement while performance remains open. Anyone may execute after the full gate checks, which include the same performance-state rule. Delivery and allocation occur in the same transaction. |
 | `approveSettlement(id,digest,op)`, `approveAndSettle(id,digest,amount,op)` | Controller before the explicit deadline. The combined function is for ordinary invoices. |
 | `attestSettlementNotice(id,digest,evidence,op)`, `confirmBuyerPayment(id,digest,op)` | Recorded verifier and named buyer respectively, within the allowed window. |
 | `settle(id,amount,op)`, `finalize(id,amount,op)` | Controller and any eligible caller respectively. Pay from the authorized ordinary invoice remainder. |
