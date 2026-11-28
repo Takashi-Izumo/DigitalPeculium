@@ -3,11 +3,12 @@ pragma solidity 0.8.24;
 
 import {
     DP23, DPProtocolV23, DPVaultV23, DPGovernanceV23, DPSettlementV23, DPVaultFactoryV23, DPSettlementFactoryV23, DPPerformanceV23, DPPerformanceFactoryV23,
-    DPAmendmentV23, DPAmendmentFactoryV23, Unauthorized, InvalidInput, InvalidState, StaleTerms, Deadline, Held, Capacity, Replayed, TransferFailed, Reentrancy
+    DPAmendmentV23, DPAmendmentFactoryV23, DPGovernanceFactoryV23, Unauthorized, InvalidInput, InvalidState, StaleTerms, Deadline, Held, Capacity, Replayed, TransferFailed, Reentrancy
 } from "../src/DPProtocolV23.sol";
 
 interface Vm23 {
     function deal(address who, uint256 value) external;
+    function getCode(string calldata artifact) external view returns (bytes memory);
     function prank(address who) external;
     function warp(uint256 timestamp) external;
     function expectRevert(bytes4 selector) external;
@@ -39,6 +40,7 @@ abstract contract ProtocolFixtureV23 {
     DPSettlementFactoryV23 internal settlementFactory;
     DPPerformanceFactoryV23 internal performanceFactory;
     DPAmendmentFactoryV23 internal amendmentFactory;
+    DPGovernanceFactoryV23 internal governanceFactory;
     uint256 private operationSequence;
 
     receive() external payable {}
@@ -48,10 +50,11 @@ abstract contract ProtocolFixtureV23 {
         vm.deal(address(this), 10_000_000);
         vm.deal(BUYER, 10_000);
         vm.deal(MERCHANT, 0);
-        vaultFactory = new DPVaultFactoryV23();
-        settlementFactory = new DPSettlementFactoryV23();
-        performanceFactory = new DPPerformanceFactoryV23();
-        amendmentFactory = new DPAmendmentFactoryV23();
+        vaultFactory = DPVaultFactoryV23(_create("DPVaultFactoryV23", ""));
+        settlementFactory = DPSettlementFactoryV23(_create("DPSettlementFactoryV23", ""));
+        performanceFactory = DPPerformanceFactoryV23(_create("DPPerformanceFactoryV23", ""));
+        amendmentFactory = DPAmendmentFactoryV23(_create("DPAmendmentFactoryV23", ""));
+        governanceFactory = DPGovernanceFactoryV23(_create("DPGovernanceFactoryV23", ""));
     }
 
     function _op() internal returns (bytes32) { return bytes32(++operationSequence); }
@@ -89,14 +92,25 @@ abstract contract ProtocolFixtureV23 {
     function _deploy(DP23.Mode mode, uint256 balance, DP23.Policy memory p)
         internal returns (DPProtocolV23 dp)
     {
-        dp = new DPProtocolV23(mode, keccak256("test principal"), [LEGAL, CLEARANCE, RECOVERY], 50, 0, 100,
-            vaultFactory, settlementFactory, performanceFactory, amendmentFactory);
+        dp = _newProtocol(mode);
         DPGovernanceV23 gov = dp.governance();
         gov.configureMandate(p, _op());
         gov.setMerchant(MERCHANT, true, _op());
         gov.setMerchant(BUYER, true, _op());
         gov.setPurpose(PURPOSE, true, _op());
         if (balance != 0) dp.vault().fundManual{value: balance}(_op());
+    }
+
+    function _newProtocol(DP23.Mode mode) internal returns (DPProtocolV23) {
+        return DPProtocolV23(_create("DPProtocolV23", abi.encode(mode, keccak256("test principal"),
+            [LEGAL, CLEARANCE, RECOVERY], uint64(50), uint64(0), uint64(100), vaultFactory, settlementFactory,
+            performanceFactory, amendmentFactory, governanceFactory)));
+    }
+
+    function _create(string memory name, bytes memory args) internal returns (address instance) {
+        bytes memory code = abi.encodePacked(vm.getCode(string.concat("DPProtocolV23.sol:", name)), args);
+        assembly ("memory-safe") { instance := create(0, add(code, 32), mload(code)) }
+        require(instance != address(0), "ordinary EVM deployment failed");
     }
 
     function _terms(uint256 price, DP23.PaymentOrder payment) internal pure returns (DP23.Terms memory t) {
@@ -284,8 +298,7 @@ contract PhaseABuyTest is ProtocolFixtureV23 {
         DP23.Policy memory p = _policy(DP23.Mode.M3, DP23.ApprovalPolicy.Conditional,
             DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
         p.rules[0] = _rule(DP23.ApprovalPolicy.Required, DP23.TimeoutPolicy.AutoAuthorize);
-        DPProtocolV23 dp = new DPProtocolV23(DP23.Mode.M3, EVIDENCE, [LEGAL, CLEARANCE, RECOVERY], 50,
-            0, 100, vaultFactory, settlementFactory, performanceFactory, amendmentFactory);
+        DPProtocolV23 dp = _newProtocol(DP23.Mode.M3);
         bytes32 op = _op();
         DPGovernanceV23 gov = dp.governance();
         vm.expectRevert(InvalidInput.selector);
@@ -610,5 +623,321 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         p.completePerformance(FIRST, _op());
         p.closeOrder(FIRST, _op());
         require(_ledger(dp).B == 300 && _ledger(dp).P == 200, "credits independent of closure");
+    }
+}
+
+contract PhaseCFundingAndSalesTest is ProtocolFixtureV23 {
+    function _standard(uint256 balance) private returns (DPProtocolV23) {
+        DP23.Mode mode = DP23.Mode.M3;
+        return _deploy(mode, balance, _policy(mode, DP23.ApprovalPolicy.None,
+            DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None));
+    }
+
+    function _sell(uint256 amount, uint256 security, DP23.PaymentOrder payment, DP23.RevenueRoute route)
+        internal pure returns (DP23.Terms memory t)
+    {
+        t = _terms(amount, payment);
+        t.counterparty = BUYER;
+        t.direction = DP23.Direction.Sell;
+        t.security = security;
+        t.revenue = route;
+    }
+
+    function _fundedOffer(DPProtocolV23 dp, bytes32 id, DP23.Terms memory t, uint256 escrow)
+        internal returns (bytes32 digest)
+    {
+        digest = _propose(dp, id, t);
+        _accept(dp, id, digest, BUYER);
+        bytes32 op = _op();
+        vm.prank(BUYER);
+        dp.depositBuyerEscrow{value: escrow}(id, digest, op);
+    }
+
+    function _verifySell(DPProtocolV23 dp, uint256 amount) private {
+        DPPerformanceV23 p = dp.performanceModule();
+        p.startPerformance(FIRST, 0, _op());
+        p.reportPerformance(FIRST, 0, DELIVERY, amount, EVIDENCE, _op());
+        bytes32 op = _op();
+        vm.prank(VERIFIER);
+        p.confirmPerformance(DELIVERY, EVIDENCE, op);
+    }
+
+    function testF02F03F04F05F06X11FixedEpochAndScheduledFunding() public {
+        DPProtocolV23 dp = _standard(100);
+        DPVaultV23 vault = dp.vault();
+        vault.fundScheduleVault{value: 300}(_op());
+        DPVaultV23.Plan memory recurring = DPVaultV23.Plan(DP23.FundingMode.Periodic, 900, 1800, 1, 50, 100, 0, 0);
+        vault.configureFundingPlan(recurring, _op());
+        require(vault.executeFunding(_op()) == 50, "first epoch");
+        recurring.interval = 2;
+        recurring.perEpoch = 100;
+        vault.configureFundingPlan(recurring, _op());
+        bytes32 op = _op();
+        vm.expectRevert(InvalidState.selector);
+        vault.executeFunding(op);
+        require(!dp.operationUsed(op) && _ledger(dp).V == 250, "same epoch");
+        vm.warp(1100);
+        require(vault.executeFunding(op) == 50, "plan lifetime limit");
+        require(_ledger(dp).B == 200 && _ledger(dp).T == 100 && vault.externalContributions() == 400, "separate totals");
+        vm.warp(1300);
+        vm.expectRevert(Capacity.selector);
+        vault.executeFunding(_op());
+        dp.governance().pauseNewBusiness(true, _op());
+        vm.expectRevert(InvalidState.selector);
+        vault.executeFunding(_op());
+        vault.withdrawScheduleVault(50, payable(address(this)), _op());
+        require(_ledger(dp).V == 150 && vault.externalContributions() == 400, "vault withdrawal does not reset");
+
+        vm.warp(900);
+        dp = _standard(100);
+        vault = dp.vault();
+        _open(dp, FIRST, _terms(80, DP23.PaymentOrder.PerformFirst));
+        vault.fundScheduleVault{value: 100}(_op());
+        vault.configureFundingPlan(DPVaultV23.Plan(DP23.FundingMode.BalanceTriggered, 900, 1800, 1, 40, 200, 30, 150), _op());
+        require(vault.executeFunding(_op()) == 40, "threshold uses F, target uses B");
+        DP23.Ledger memory a = _ledger(dp);
+        require(a.B == 140 && a.Rc == 80 && a.V == 60 && vault.free() == 60, "triggered ledger");
+    }
+
+    function testF08F09F10S16X10X17RevenueRefundAndWarrantyAreIndependent() public {
+        for (uint256 variant; variant < 3; ++variant) {
+            DP23.Mode mode = DP23.Mode.M3;
+            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+            if (variant == 2) _limit(cfg, DP23.Cap.Balance, 550);
+            DPProtocolV23 dp = _deploy(mode, 500, cfg);
+            DP23.RevenueRoute route = variant == 1 ? DP23.RevenueRoute.PrincipalCredit : DP23.RevenueRoute.ReinvestDP;
+            DP23.Terms memory t = _sell(100, 30, DP23.PaymentOrder.PerformFirst, route);
+            t.priceType = DP23.PriceType.CappedEstimate;
+            bytes32 d = _fundedOffer(dp, FIRST, t, 100);
+            dp.prepare(FIRST, d, _op());
+            _verifySell(dp, 80);
+            DPSettlementV23 s = dp.settlement();
+            _invoice(s, FIRST, INVOICE, DELIVERY, 0, 80, true, address(this));
+            s.finalize(INVOICE, 80, _op());
+            DPPerformanceV23 p = dp.performanceModule();
+            bytes32 op = _op();
+            vm.prank(VERIFIER);
+            p.assentClosure(FIRST, false, EVIDENCE, op);
+            p.closePrice(FIRST, EVIDENCE, _op());
+            p.completePerformance(FIRST, _op());
+            uint256 reinvested = variant == 0 ? 80 : variant == 1 ? 0 : 50;
+            DP23.Ledger memory a = _ledger(dp);
+            require(a.B == 500 + reinvested && a.E == 0 && a.Rc == 30 && a.P == 100 - reinvested && a.Y == reinvested,
+                "separate sources");
+            require(dp.getOrder(FIRST).priceState == DP23.PriceState.Closed
+                && dp.getOrder(FIRST).securityState == DP23.SecurityState.Open, "price closure retains security");
+            vm.expectRevert(InvalidState.selector);
+            p.closeOrder(FIRST, _op());
+            op = _op();
+            vm.prank(BUYER);
+            p.raiseSecurityDispute(FIRST, EVIDENCE, op);
+            op = _op();
+            vm.prank(ARBITER);
+            p.resolveSellerSecurity(FIRST, 12, 0, EVIDENCE, op);
+            a = _ledger(dp);
+            require(a.B == 488 + reinvested && a.Rc == 18 && a.P == 112 - reinvested, "only G paid");
+            op = _op();
+            vm.prank(ARBITER);
+            p.resolveSellerSecurity(FIRST, 0, 18, EVIDENCE, op);
+            p.closeOrder(FIRST, _op());
+            require(_ledger(dp).Rc == 0 && _ledger(dp).B == 488 + reinvested, "G release does not debit B");
+            _claim(dp, dp.vault().lotCount(), 12, BUYER);
+        }
+    }
+
+    function testA18A19X12Y09PendingEscrowRefundCompetesWithActivation() public {
+        for (uint256 variant; variant < 4; ++variant) {
+            vm.warp(900);
+            DP23.Mode mode = DP23.Mode.M3;
+            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None,
+                DP23.ApprovalPolicy.Required, DP23.ApprovalPolicy.None);
+            _limit(cfg, DP23.Cap.GrossEpoch, 30);
+            DPProtocolV23 dp = _deploy(mode, 30, cfg);
+            bytes32 d = _fundedOffer(dp, FIRST, _sell(100, 30, DP23.PaymentOrder.PerformFirst, DP23.RevenueRoute.ReinvestDP),
+                variant == 0 ? 40 : 100);
+            if (variant == 0) {
+                vm.expectRevert(Capacity.selector);
+                dp.prepare(FIRST, d, _op());
+                vm.warp(950);
+                dp.cleanupPending(FIRST, _op());
+                require(_ledger(dp).E == 0 && _ledger(dp).P == 40, "partial refund");
+                continue;
+            }
+            dp.prepare(FIRST, d, _op());
+            require(_ledger(dp).E == 100 && _ledger(dp).Rp == 30 && dp.vault().free() == 0, "cash sources");
+            vm.expectRevert(Deadline.selector);
+            dp.cleanupPending(FIRST, _op());
+            if (variant == 1) {
+                vm.warp(999);
+                dp.approveAndActivate(FIRST, d, _op());
+                require(_ledger(dp).Rc == 30 && _ledger(dp).E == 100 && dp.vault().grossInEpoch(9) == 30,
+                    "Sell activation uses prepared G only");
+                vm.expectRevert(InvalidState.selector);
+                dp.cleanupPending(FIRST, _op());
+            } else {
+                if (variant == 2) vm.warp(1000);
+                else {
+                    bytes32 op = _op();
+                    vm.prank(BUYER);
+                    dp.withdrawPendingAcceptance(FIRST, d, op);
+                }
+                if (variant == 2) dp.cleanupPending(FIRST, _op());
+                vm.expectRevert(Deadline.selector);
+                dp.approveAndActivate(FIRST, d, _op());
+                require(_ledger(dp).B == 30 && _ledger(dp).E == 0 && _ledger(dp).Rp == 0 && _ledger(dp).P == 100,
+                    "refund and release only once");
+                require(dp.pendingOrders() == 0 && dp.pendingExposure() == 0, "capacity restored");
+                _claim(dp, 1, 100, BUYER);
+            }
+        }
+    }
+
+    function testX12Y05SellAmendmentExtraEscrowIsRevisionScoped() public {
+        DPProtocolV23 dp = _standard(100);
+        DP23.Terms memory t = _sell(200, 30, DP23.PaymentOrder.PerformFirst, DP23.RevenueRoute.ReinvestDP);
+        t.priceType = DP23.PriceType.CappedEstimate;
+        bytes32 base = _fundedOffer(dp, FIRST, t, 200);
+        dp.prepare(FIRST, base, _op());
+        DPAmendmentV23 a = dp.amendments();
+        bytes32 revision = a.proposeAmendment(FIRST, 1, base, 250, EVIDENCE, 1000, _op());
+        vm.expectRevert(InvalidInput.selector);
+        a.proposeAmendment(FIRST, 1, base, 240, EVIDENCE, 1000, _op());
+        bytes32 op = _op();
+        vm.prank(BUYER);
+        a.acceptAmendment(FIRST, revision, op);
+        op = _op();
+        vm.prank(BUYER);
+        a.depositAmendmentEscrow{value: 40}(FIRST, revision, op);
+        vm.warp(1000);
+        a.expireAmendment(FIRST, revision, _op());
+        require(dp.getOrder(FIRST).escrow == 200 && _ledger(dp).E == 200 && _ledger(dp).Rc == 30
+            && _ledger(dp).P == 40, "only extra escrow refunded");
+        revision = a.proposeAmendment(FIRST, 1, base, 250, EVIDENCE, 1100, _op());
+        op = _op();
+        vm.prank(BUYER);
+        a.acceptAmendment(FIRST, revision, op);
+        op = _op();
+        vm.prank(BUYER);
+        a.depositAmendmentEscrow{value: 50}(FIRST, revision, op);
+        a.applyAmendment(FIRST, revision, _op());
+        require(dp.getOrder(FIRST).escrow == 250 && dp.getOrder(FIRST).revision == 2
+            && _ledger(dp).E == 250 && _ledger(dp).Rc == 30 && dp.vault().grossInEpoch(10) == 50, "extra exact escrow");
+    }
+
+    function testX08Y10S09SellPayFirstRequiresActualPrincipalReceipt() public {
+        for (uint256 variant; variant < 3; ++variant) {
+            vm.warp(900);
+            DP23.Mode mode = DP23.Mode.M3;
+            DP23.Policy memory cfg = _policy(mode, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None, DP23.ApprovalPolicy.None);
+            if (variant == 0) _limit(cfg, DP23.Cap.Balance, 550);
+            DPProtocolV23 dp = _deploy(mode, 500, cfg);
+            DP23.RevenueRoute route = variant == 1 ? DP23.RevenueRoute.PrincipalCredit : DP23.RevenueRoute.ReinvestDP;
+            DP23.Terms memory t = _sell(100, 0, DP23.PaymentOrder.PayFirst, route);
+            bytes32 d = _fundedOffer(dp, FIRST, t, 100);
+            dp.prepare(FIRST, d, _op());
+            DPSettlementV23 s = dp.settlement();
+            _invoice(s, FIRST, INVOICE, 0, 0, 100, true, address(this));
+            s.finalize(INVOICE, 100, _op());
+            uint256 internalReceipt = variant == 0 ? 50 : variant == 1 ? 0 : 100;
+            DPPerformanceV23 p = dp.performanceModule();
+            require(_ledger(dp).Y == internalReceipt && _ledger(dp).D == 0, "internal and external receipt separate");
+            if (variant < 2) {
+                require(!dp.paymentDelivered(FIRST), "credit alone");
+                vm.expectRevert(InvalidState.selector);
+                p.startPerformance(FIRST, 0, _op());
+                if (variant == 0) _claim(dp, 1, 50, address(this));
+                else {
+                    vm.warp(1500);
+                    p.processPerformanceTimeout(FIRST, _op());
+                    require(_ledger(dp).P == 100 && !dp.paymentDelivered(FIRST), "timeout retains price credit");
+                    continue;
+                }
+            }
+            require(dp.paymentDelivered(FIRST), "received");
+            p.startPerformance(FIRST, 0, _op());
+        }
+    }
+
+    function testX14X22Y11RecoveryPreservesApprovalAndIndependentHolds() public {
+        DPProtocolV23 dp = _standard(100);
+        DPGovernanceV23 g = dp.governance();
+        DPVaultV23 v = dp.vault();
+        v.fundScheduleVault{value: 30}(_op());
+        v.pauseFunding(true, _op());
+        bytes32 op = _op();
+        vm.prank(RECOVERY);
+        bytes32 recovery = g.proposeControllerRecovery(SUCCESSOR, EVIDENCE, op);
+        _open(dp, FIRST, _terms(50, DP23.PaymentOrder.PerformFirst));
+        v.withdrawFree(10, payable(address(this)), _op());
+        v.withdrawScheduleVault(10, payable(address(this)), _op());
+        require(_ledger(dp).V == 20 && _ledger(dp).B == 90 && _ledger(dp).Rc == 50, "waiting risk");
+        op = _op();
+        vm.prank(LEGAL);
+        g.setLegalHold(bytes32(uint256(40)), DP23.HoldScope.FreeDP, 0, EVIDENCE, op);
+        vm.expectRevert(Held.selector);
+        v.withdrawFree(10, payable(address(this)), _op());
+        op = _op();
+        vm.prank(LEGAL);
+        g.setLegalHold(bytes32(uint256(41)), DP23.HoldScope.FundingVault, 0, EVIDENCE, op);
+        vm.expectRevert(Held.selector);
+        v.withdrawScheduleVault(10, payable(address(this)), _op());
+        DPSettlementV23 s = dp.settlement();
+        _report(s, FIRST, DELIVERY, 0, 50);
+        bytes32 invoice = _invoice(s, FIRST, INVOICE, DELIVERY, 0, 50, true, MERCHANT);
+        s.approveSettlement(INVOICE, invoice, _op());
+
+        op = _op();
+        vm.prank(SUCCESSOR);
+        g.acceptControllerRecovery(recovery, true, op);
+        vm.expectRevert(Deadline.selector);
+        g.executeControllerRecovery(recovery, _op());
+        vm.warp(950);
+        g.executeControllerRecovery(recovery, _op());
+        require(dp.controller() == SUCCESSOR && g.paused() && _ledger(dp).Rc == 50, "existing protection");
+        vm.expectRevert(Unauthorized.selector);
+        v.withdrawFree(1, payable(address(this)), _op());
+        op = _op();
+        vm.expectRevert(Held.selector);
+        vm.prank(SUCCESSOR);
+        v.withdrawFree(1, payable(SUCCESSOR), op);
+        s.finalize(INVOICE, 50, _op());
+        require(s.getInvoice(INVOICE).approvedBy == address(this) && _ledger(dp).P == 50, "old lawful approval persists");
+        _claim(dp, 1, 50, MERCHANT);
+    }
+
+    function testX15X23LotHoldsDoNotBlockOtherCreditsOrReservedAllocations() public {
+        DPProtocolV23 dp = _standard(100);
+        _open(dp, FIRST, _terms(20, DP23.PaymentOrder.PerformFirst));
+        _open(dp, SECOND, _terms(30, DP23.PaymentOrder.PerformFirst));
+        DPSettlementV23 s = dp.settlement();
+        _report(s, FIRST, DELIVERY, 0, 20);
+        _report(s, SECOND, INVOICE, 0, 30);
+        _invoice(s, FIRST, INVOICE, DELIVERY, 0, 20, true, MERCHANT);
+        _invoice(s, SECOND, SECOND, INVOICE, 0, 30, true, MERCHANT);
+        DPGovernanceV23 g = dp.governance();
+        bytes32 op = _op();
+        vm.prank(LEGAL);
+        g.setLegalHold(bytes32(uint256(710)), DP23.HoldScope.FreeDP, 0, EVIDENCE, op);
+        s.finalize(INVOICE, 20, _op());
+        s.finalize(SECOND, 30, _op());
+        for (uint256 i; i < 2; ++i) {
+            op = _op();
+            vm.prank(LEGAL);
+            g.setLegalHold(bytes32(711 + i), DP23.HoldScope.CreditLot, bytes32(uint256(1)), EVIDENCE, op);
+        }
+        op = _op();
+        vm.prank(CLEARANCE);
+        g.clearLegalHold(bytes32(uint256(711)), EVIDENCE, op);
+        DPVaultV23 v = dp.vault();
+        op = _op();
+        vm.expectRevert(Held.selector);
+        vm.prank(MERCHANT);
+        v.claim(1, 20, payable(MERCHANT), op);
+        _claim(dp, 2, 30, MERCHANT);
+        op = _op();
+        vm.prank(CLEARANCE);
+        g.clearLegalHold(bytes32(uint256(712)), EVIDENCE, op);
+        _claim(dp, 1, 20, MERCHANT);
+        require(g.isHeld(DP23.HoldScope.FreeDP, 0) && _ledger(dp).D == 50, "independent scopes");
     }
 }

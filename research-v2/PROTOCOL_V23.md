@@ -21,3 +21,11 @@ Fourteen Phase A/B tests passed after splitting performance from settlement to m
 ```sh
 forge test --match-contract 'Phase(A|B)' -vvv
 ```
+
+## Phase C checkpoint
+
+Twenty-one Phase A–C tests passed under the normal compiler and EVM configuration. The added tests cover fixed-epoch funding, buyer escrow refunds, seller warranty security, reinvested revenue and principal lot receipt, preserved approvals following recovery, and stacked lot holds. Compilation used separate fixed factories for the custodian, governance, settlement, performance and amendment components. The five component addresses are bound in the protocol constructor.
+
+```sh
+forge test --match-contract 'Phase(A|B|C)' -vvv
+```
