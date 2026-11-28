@@ -13,3 +13,11 @@ cd research-v2
 forge build --sizes --skip test
 forge test --match-contract PhaseABuyTest -vvv
 ```
+
+## Phase B checkpoint
+
+Fourteen Phase A/B tests passed after splitting performance from settlement to meet the runtime code-size limit. The tests add bounded invoice allocation, milestone verification, explicit settlement and preserved approval history, late disputes, price revisions and dedicated atomic exchange. The mock exchange is an in-EVM entitlement transfer followed by credit allocation in the same transaction.
+
+```sh
+forge test --match-contract 'Phase(A|B)' -vvv
+```
