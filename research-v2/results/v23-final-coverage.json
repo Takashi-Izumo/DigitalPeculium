@@ -1,0 +1,95 @@
+{
+  "testedCommit": "d67deac01e561acc0a295e77aee8b2b9e660c234",
+  "baseCommit": "c9f7e88689d8c446d4549dada43051a174fd3d32",
+  "toolchain": {
+    "compiler": "0.8.24+commit.e11b9ed9.Linux.g++",
+    "foundry": "1.5.1",
+    "foundryCommit": "b0a9dd9ceda36f63e2326ce530c10e6916f4b8a2",
+    "evm": "shanghai",
+    "v23ViaIR": true,
+    "v23OptimizerRuns": 1,
+    "seed": "0x42"
+  },
+  "suites": 15,
+  "tests": {
+    "passed": 94,
+    "failed": 0,
+    "skipped": 0,
+    "prior": 72,
+    "new": 22,
+    "unchangedLegacyV2": 28
+  },
+  "requiredClarifications": {
+    "RB-01": "testRB01DisputedPerformanceBlocksOrdinarySettlementAndInvoice",
+    "RB-02": "testRB02RB04ResolverAllocatesWhileOriginalCreditRemainsClaimable",
+    "RB-03": "testRB03OtherOrderRemainsOperational",
+    "RB-04": "testRB02RB04ResolverAllocatesWhileOriginalCreditRemainsClaimable",
+    "RB-05": "testRB05TerminationDoesNotLiftTheFreeze",
+    "RD-01": "testRD01RD02RD03RD04MilestoneCompletionIndependentOfVerifiedPartialInvoice",
+    "RD-02": "testRD01RD02RD03RD04MilestoneCompletionIndependentOfVerifiedPartialInvoice",
+    "RD-03": "testRD01RD02RD03RD04MilestoneCompletionIndependentOfVerifiedPartialInvoice",
+    "RD-04": "testRD01RD02RD03RD04MilestoneCompletionIndependentOfVerifiedPartialInvoice",
+    "RD-05": "testRD05RE05ExchangeCompletesAfterFullOptOutObjectionWindow",
+    "RE-01": "testRE01ApprovalAtTheEndLeavesSeparateExecutionAndPerformanceWindows",
+    "RE-02": "testRE02RE10DelayedClaimStartsPayFirstClockOnlyOnFullReceipt",
+    "RE-03": "testRE03FixedDeadlineRejectsActivationIfMinimumNoLongerFits",
+    "RE-04": "testRE04OptOutEndCannotCoincideWithFixedExchangeDeadline",
+    "RE-05": "testRD05RE05ExchangeCompletesAfterFullOptOutObjectionWindow",
+    "RE-06": "testRE06LateVerifiedDeliveryEntersReviewWithoutRelease",
+    "RE-07": "testRE07RegisteredAndAcceptedScheduleCannotBeChangedUnilaterally",
+    "RE-08": "testRE08PendingExpiryReleasesOnlyUnheldProvisionalReservations",
+    "RE-09": "testRE09ExpiredActivePerformancePreservesCommittedReservation",
+    "RE-10": "testRE02RE10DelayedClaimStartsPayFirstClockOnlyOnFullReceipt"
+  },
+  "additionalClarifications": [
+    "testRDCompletionRequiresBothConfirmationsForSameEvidence",
+    "testRBDisputedAtomicExchangeCannotMoveEitherLeg",
+    "testRECalendarCeilingsRequireAnAgreedScheduleByDefault",
+    "testREFixedPayFirstExpiryPreservesAllocatedCredit",
+    "testRESettlementApprovalNearItsDeadlineHasIndependentExecution",
+    "testREOptionalApprovalCannotRestartAnExpiredImmediateWindow",
+    "testRESellWarrantyBeginsAtAuthenticatedStageCompletion",
+    "testREActivationOptOutUsesActualNoticeAndSeparateExecution"
+  ],
+  "priorityRegressions": [
+    "testRANomineeIsReservedWithoutPausingOrdinaryBusiness",
+    "testRACancellationReleasesNomineeReservation",
+    "testRCTerminationBlocksExistingAndNewExchangeThenAllowsCancellation",
+    "testRCEarlierExchangeCreditSurvivesTerminationAndOutstandingInvoiceReview"
+  ],
+  "comparisons": {
+    "sixModeImmediateTest": "testC01C02C03C08ImmediateSixModes",
+    "approvalConfigurations": 27,
+    "positiveDirectionalWorkflows": 216,
+    "directionalTimeoutFixtures": 54,
+    "activationExpiryChecks": 36,
+    "settlementReviewChecks": 36,
+    "structuralClassificationRows": 7776,
+    "structuralEligible": 2208,
+    "structuralIneligible": 5568,
+    "eligibleRowsWithMappedLegacyOperationalReplay": 18,
+    "eligibleRowsWithoutMappedOperationalReplay": 2190,
+    "legacyMatrixRowMapping": "v23-coverage.json",
+    "timedScenarios": "Targeted tests listed above"
+  },
+  "stateful": [
+    {
+      "test": "invariantLedgerConservesAndProtectedModesAgree",
+      "sequences": 128,
+      "calls": 8192,
+      "unexpectedHandlerReverts": 0
+    },
+    {
+      "test": "invariantX24C06C12IndependentLedgersAndProtectedEquivalence",
+      "sequences": 128,
+      "calls": 8192,
+      "unexpectedHandlerReverts": 0
+    }
+  ],
+  "scope": [
+    "Timed orders use event-anchored registered schedules. Historical comparisons use the opt-in calendar profile.",
+    "Fixed caps, receipt, review, and the two settlement authorization models were exercised in targeted cases.",
+    "Structural classification is not a complete operational replay of the factorial grid.",
+    "Exchange uses a synthetic entitlement. The Remix UI and real delivery were unexecuted."
+  ]
+}

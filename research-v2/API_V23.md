@@ -1,6 +1,6 @@
 # V2.3 public API
 
-Addresses below refer to a single deployment. The protocol's `vault()`, `governance()`, `settlement()`, `performanceModule()` `amendments()` and `timeline()` getters locate the respective components. All amounts are integer wei and all times are Unix seconds. The client supplies a unique nonzero `op` on each write. Success consumes it across all components. A revert preserves its availability.
+Addresses below refer to a single deployment. The protocol's `vault()`, `governance()`, `settlement()`, `performanceModule()`, `amendments()` and `timeline()` getters locate the respective components. All amounts are integer wei and all times are Unix seconds. The client supplies a unique nonzero `op` on each write. Success consumes it across all components. A revert preserves its availability.
 
 ## Constructor and ABI tuples
 
@@ -76,7 +76,7 @@ On the timeline, call `registerSchedule(agreementHash,schedule)` and compute the
 
 Durations are seconds. `latestActivation`, `latestPerformance`, `latestInvoice`, `latestSettlement` and `latestExchange` are optional absolute ceilings. Zero disables a ceiling. A ceiling must leave the agreed duration available from the applicable trigger. A timed `StageTerms.performBy` or `invoiceBy` supplies a per-stage duration with zero inheriting the schedule. Use a positive value for applicable periods. Objection durations must meet the corresponding mandate minimum when OptOut applies. The mandate also bounds the time allowed to obtain approvals.
 
-The timeline exposes `proposedAt`, `acceptedAt`, `activatedAt`, `performanceDeadline(id,stage)`, `invoiceDeadline(id,stage,delivery)` and `warrantyDeadline(id,termsHash)`. Use a zero delivery ID for the stage-completion or pre-delivery deadline. A computed deadline of 0 indicates a pending triggering event. A value of 1 indicates that the minimum period cannot fit under a ceiling. The upper endpoint of an ordinary time window is exclusive.
+Read `activationTiming(id)` on the timeline. It also exposes `proposedAt`, `acceptedAt`, `activatedAt`, `performanceDeadline(id,stage)`, `invoiceDeadline(id,stage,delivery)` and `warrantyDeadline(id,termsHash)`. Use a zero delivery ID for the stage-completion or pre-delivery deadline. A computed deadline of 0 indicates a pending triggering event. A value of 1 indicates that the minimum period cannot fit under a ceiling. The upper endpoint of an ordinary time window is exclusive.
 
 For historical fixtures, deploy the timeline factory with `true` to also admit legacy date tuples. In a legacy proposal set exactly one of `settleBy` and `relativeSettlement` to a positive value. This reproduces the historical calendar model and its cutoffs.
 
