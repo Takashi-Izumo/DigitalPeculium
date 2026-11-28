@@ -25,6 +25,7 @@ class LocalVM:
     def __init__(self, port):
         self.url = f"http://127.0.0.1:{port}"
         self.gas = {}
+        self.transaction_init_bytes = {}
 
     def rpc(self, method, *params):
         body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
@@ -52,7 +53,10 @@ class LocalVM:
 
     def deploy(self, name, sender, args="0x"):
         artifact = json.loads((ARTIFACTS / f"{name}.json").read_text())
-        return self.transaction(name, sender, artifact["bytecode"]["object"] + args[2:])["contractAddress"]
+        data = artifact["bytecode"]["object"] + args[2:]
+        self.transaction_init_bytes[name] = (len(data) - 2) // 2
+        assert self.transaction_init_bytes[name] <= 49_152, (name, self.transaction_init_bytes[name])
+        return self.transaction(name, sender, data)["contractAddress"]
 
     def call(self, sender, to, data):
         return self.rpc("eth_call", {"from": sender, "to": to, "data": data}, "latest")
@@ -85,21 +89,32 @@ def run(vm):
     controller, agent, merchant, verifier, arbiter, fallback, legal, clearance, recovery, *_ = accounts
     names = [
         "DPVaultFactoryV23", "DPSettlementFactoryV23", "DPPerformanceFactoryV23",
-        "DPAmendmentFactoryV23", "DPGovernanceFactoryV23",
+        "DPAmendmentFactoryV23", "DPGovernanceFactoryV23", "DPTimelineFactoryV23",
     ]
-    factories = [vm.deploy(name, controller) for name in names]
+    factories = [
+        vm.deploy(name, controller, word(0) if name == "DPTimelineFactoryV23" else "0x")
+        for name in names
+    ]
     authorities = f"[{legal},{clearance},{recovery}]"
-    args = cast("abi-encode", "f(uint8,bytes32,address[3],uint64,uint64,uint64,address,address,address,address,address)",
-                "3", word(251), authorities, "50", "0", "100", *factories)
+    args = cast("abi-encode", "f(uint8,bytes32,address[3],uint64,uint64,uint64,address,address,address,address,address,address)",
+                "4", word(251), authorities, "50", "0", "100", *factories)
     protocol = vm.deploy("DPProtocolV23", controller, args)
     addresses = dict(zip(names, factories))
     addresses["DPProtocolV23"] = protocol
+    assert int(vm.call(controller, protocol, cast("calldata", "mode()")), 16) == 4
     for name, getter in {
         "DPVaultV23": "vault()", "DPGovernanceV23": "governance()", "DPSettlementV23": "settlement()",
-        "DPPerformanceV23": "performanceModule()", "DPAmendmentV23": "amendments()",
+        "DPPerformanceV23": "performanceModule()", "DPAmendmentV23": "amendments()", "DPTimelineV23": "timeline()",
     }.items():
         addresses[name] = vm.address(controller, protocol, getter)
+    for name, factory, getter in (
+        ("DPSettlementReviewV23", "DPSettlementFactoryV23", "actions()"),
+        ("DPPerformanceSecurityV23", "DPPerformanceFactoryV23", "actions()"),
+        ("DPPriceActionsV23", "DPAmendmentFactoryV23", "priceActions()"),
+    ):
+        addresses[name] = vm.address(controller, addresses[factory], getter)
     vault = addresses["DPVaultV23"]
+    timeline = addresses["DPTimelineV23"]
     governance = addresses["DPGovernanceV23"]
     sizes = {name: vm.measure(address) for name, address in addresses.items()}
     assert all(0 < value <= 24_576 for value in sizes.values()), sizes
@@ -121,9 +136,14 @@ def run(vm):
 
     terms_type = "(address,uint8,uint8,uint8,uint8,uint8,bool,bool,bool,uint256,uint256,bytes32,bytes32," \
                  "(uint64,uint64,uint64,uint64,uint64,uint64,uint64,uint64,uint64,uint64))"
-    dates = [start + 100, start + 110, 0, start + 120, start + 180,
-             start + 190, start + 200, 0, start + 140, 0]
-    terms = f"({merchant},0,0,0,0,0,false,false,false,8,0,{word(81)},{word(82)},({','.join(map(str, dates))}))"
+    schedule_type = "(" + ",".join(["uint64"] * 18) + ")"
+    schedule = (100, 100, 100, 0, 20, 0, 90, 30, 100, 0, 30, 0, 0, 0, 0, 0, 0, 0)
+    register = cast("calldata", f"registerSchedule(bytes32,{schedule_type})",
+                    word(82), "(" + ",".join(map(str, schedule)) + ")")
+    terms_hash = vm.call(agent, timeline, register)
+    vm.transaction("registerSchedule", agent, register, timeline)
+    dates = "(0,0,0,0,0,0,0,0,0,0)"
+    terms = f"({merchant},0,0,0,0,0,false,false,false,8,0,{word(81)},{terms_hash},{dates})"
     offer = cast("calldata", f"propose(bytes32,{terms_type},(uint256,uint64,uint64,bytes32)[],bytes32)",
                  word(100), terms, "[]", word(5))
     digest = vm.call(agent, protocol, offer)
@@ -144,6 +164,7 @@ def run(vm):
         "evm": "Anvil Shanghai",
         "blockGasLimit": GAS_LIMIT,
         "runtimeBytes": sizes,
+        "transactionInitBytes": vm.transaction_init_bytes,
         "gasUsed": vm.gas,
         "sample": {"mode": "M3", "openingWei": 100, "admittedWei": 8, "deliveredWei": 8, "vaultWei": vault_cash},
     }

@@ -14,6 +14,7 @@ import {
     DPAmendmentV23,
     DPAmendmentFactoryV23,
     DPGovernanceFactoryV23,
+    DPTimelineFactoryV23,
     Unauthorized,
     InvalidInput,
     InvalidState,
@@ -61,6 +62,7 @@ abstract contract ProtocolFixtureV23 {
     DPPerformanceFactoryV23 internal performanceFactory;
     DPAmendmentFactoryV23 internal amendmentFactory;
     DPGovernanceFactoryV23 internal governanceFactory;
+    DPTimelineFactoryV23 internal timelineFactory;
     uint256 private operationSequence;
 
     receive() external payable {}
@@ -75,6 +77,7 @@ abstract contract ProtocolFixtureV23 {
         performanceFactory = DPPerformanceFactoryV23(_create("DPPerformanceFactoryV23", ""));
         amendmentFactory = DPAmendmentFactoryV23(_create("DPAmendmentFactoryV23", ""));
         governanceFactory = DPGovernanceFactoryV23(_create("DPGovernanceFactoryV23", ""));
+        timelineFactory = DPTimelineFactoryV23(_create("DPTimelineFactoryV23", abi.encode(true)));
     }
 
     function _op() internal returns (bytes32) {
@@ -149,7 +152,8 @@ abstract contract ProtocolFixtureV23 {
                     settlementFactory,
                     performanceFactory,
                     amendmentFactory,
-                    governanceFactory
+                    governanceFactory,
+                    timelineFactory
                 )
             )
         );
@@ -705,7 +709,13 @@ contract PhaseBInvoiceTest is ProtocolFixtureV23 {
         p.completePerformance(FIRST, _op());
         s.finalize(INVOICE, 70, _op());
         require(_ledger(dp).Rc == 130 && _ledger(dp).B == 430, "independent stage");
+        bytes32 completionOp = _op();
+        vm.prank(VERIFIER);
+        p.completeStage(FIRST, 0, EVIDENCE, completionOp);
         _report(s, FIRST, SECOND, 1, 130);
+        completionOp = _op();
+        vm.prank(VERIFIER);
+        p.completeStage(FIRST, 1, EVIDENCE, completionOp);
         _invoice(s, FIRST, SECOND, SECOND, 1, 130, true, MERCHANT);
         s.finalize(SECOND, 130, _op());
         p.closePrice(FIRST, EVIDENCE, _op());
